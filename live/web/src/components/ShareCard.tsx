@@ -184,6 +184,8 @@ export function ShareCard({
               alt={`Kad dikongsi: ${title}`}
               width={1200}
               height={630}
+              loading="lazy"
+              decoding="async"
             />
 
             <div className="modal__actions">
