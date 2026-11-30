@@ -209,7 +209,7 @@ def main() -> int:
         )
         ck(
             "nav: Heroes dulu, Meta kemudian",
-            nav_links[:2] == ["Heroes", "Meta"] and len(nav_links) == 8,
+            nav_links[:2] == ["Heroes", "Meta"] and len(nav_links) == 10,
             str(nav_links),
         )
 
@@ -417,30 +417,30 @@ def main() -> int:
 
         ck("tiada console error", len(errors) == 0, "; ".join(errors[:3]))
 
-        # --- mobile: bar bawah + menu More ---
+        # --- mobile: dock bawah + drawer More ---
         mctx = browser.new_context(viewport={"width": 390, "height": 844})
         mp = mctx.new_page()
         mp.on("pageerror", lambda e: errors.append(f"MOBILE {e}"))
         mp.goto(f"{BASE}/", wait_until="domcontentloaded", timeout=60_000)
         mp.wait_for_timeout(2200)
-        ck("mobile: bar bawah kelihatan", mp.is_visible(".tabbar"))
+        ck("mobile: dock bawah kelihatan", mp.is_visible(".dock"))
         ck("mobile: navigasi atas tersembunyi", not mp.is_visible(".topnav"))
-        mp.click(".tabbar__link:has-text('Heroes')")
+        mp.click(".dock__item:has-text('Heroes')")
         mp.wait_for_timeout(1400)
-        ck("mobile: tab Heroes -> /heroes", mp.url.endswith("/heroes"), mp.url)
-        mp.click(".tabbar__link:has-text('Meta')")
+        ck("mobile: dock Heroes -> /heroes", mp.url.endswith("/heroes"), mp.url)
+        mp.click(".dock__item:has-text('Meta')")
         mp.wait_for_timeout(1400)
-        ck("mobile: tab Meta -> /meta", mp.url.endswith("/meta"), mp.url)
-        mp.click(".tabbar__link:has-text('Heroes')")
+        ck("mobile: dock Meta -> /meta", mp.url.endswith("/meta"), mp.url)
+        mp.click(".dock__item:has-text('Heroes')")
         mp.wait_for_timeout(1400)
         ck("mobile: kad hero dipapar", len(mp.query_selector_all(".hcard")) > 100)
-        mp.click(".tabbar__link:has-text('More')")
+        mp.click(".dock__item:has-text('More')")
         mp.wait_for_timeout(900)
         ck(
-            "mobile: menu More ada Patch Notes + Items + Data",
-            mp.is_visible(".moremenu__link:has-text('Patch Notes')")
-            and mp.is_visible(".moremenu__link:has-text('Items')")
-            and mp.is_visible(".moremenu__link:has-text('Data')"),
+            "mobile: drawer More ada Patch Notes + Items + Data",
+            mp.is_visible(".drawer__item:has-text('Patch Notes')")
+            and mp.is_visible(".drawer__item:has-text('Items')")
+            and mp.is_visible(".drawer__item:has-text('Data')"),
         )
         mctx.close()
 
