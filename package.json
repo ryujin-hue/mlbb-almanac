@@ -1,6 +1,7 @@
 {
   "name": "mlbb-almanac",
   "private": true,
+  "license": "MIT",
   "version": "1.0.0",
   "type": "module",
   "description": "Test harness untuk monorepo MLBB Almanac - vitest di root, unit test worker tetap node --test.",

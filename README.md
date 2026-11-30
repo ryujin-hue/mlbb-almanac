@@ -19,8 +19,8 @@ usually kept apart in the same table:
 
 | | Layer | Shape | Freshness |
 |---|---|---|---|
-| **Then** | Patch history | 87 versions since 2016 (1.1.23.109.1 → 2.2.23), 350 hero changes, 99 item changes, 133 heroes, 104 items, 13 reference tables, 5 documents | daily auto-update |
-| **Now** | Live meta | 133 heroes with win/pick/ban rate, tier, daily snapshots | hourly refresh, daily snapshot |
+| **Then** | Patch history | 87 versions since 2016 (1.1.23.109.1 → 2.2.23), 350 hero changes, 99 item changes, 133 heroes, 104 items, 13 reference tables, 5 documents | daily auto-update (18:00 UTC) |
+| **Now** | Live meta | 133 heroes with win/pick/ban rate, tier, daily snapshots | daily refresh + snapshot (02:00 UTC) |
 
 The live entry is the last one in the same row. That is the whole idea: a hero
 card shows its win rate *and* the patch that last touched it; a hero's profile
@@ -50,11 +50,19 @@ daily work, the meta summary is the reference.
 | `/patch-notes` **Patch Notes** | Patch notes written by MLBB Hub, linked to the archive version they cover. |
 | `/items` **Items** | The 104-item shop: category, gold cost, build path, unique passive, and the change log for each item. |
 | `/draft` **Draft** | A 5v5 draft simulator: 5 picks + 5 bans per team, four phases, live composition warnings, and counter suggestions. The draft lives in the URL, so a link is a draft. |
+| `/builder` **Builder** | A 6-slot build calculator: pick a hero, six items, a battle spell and an emblem set, and see the gold cost, the combined stat bonuses, the 40% cooldown-reduction cap, and a warning when two items share the same unique passive. The loadout lives in the URL. |
+| `/compare` **Compare** | Two heroes side by side (win/pick/ban rate, tier, role, lane, damage type, counter relationship) or one hero's balance history across two patch versions. The comparison lives in the URL. |
 | `/data` **Data** | Live dataset status and snapshot history, the archive (13 reference tables, 5 documents), and the API catalogue. |
 
 A hero's page has three tabs: **Overview**, **Balance history** (from the
 archive), and **Patch vs meta** — win/pick/ban over time with every patch
 that touched the hero marked on the same axis.
+
+Every page that has a picture to share has one: `/heroes/<slug>/og`,
+`/draft/og`, `/builder/og` and `/compare/og` return a real **1200x630 PNG**
+(WhatsApp, Telegram and Discord do not render SVG), and the page's
+`og:` / `twitter:` tags are injected server-side with absolute URLs, because
+social crawlers do not run JavaScript.
 
 Routing is by path, not by hash, so every page has its own URL. Filter state
 (rank, sort, search, role/lane/damage, card vs table) lives in the query
@@ -73,14 +81,25 @@ archive/            Patch history, heroes, items, references  (was mlbb-historic
 
 live/               Worker + web app  (was mlbb-data-workflow)
   web/              React + Vite - the site
-  worker/           Cloudflare Worker: KV, 02:00 UTC cron, the API
-  pages/            Pages Functions - proxies /api/*, /audio/*, and the OG card
+  worker/           Cloudflare Worker: KV, the API, daily 02:00 UTC cron
+  pages/            Pages Functions - proxies /api/*, /audio/*, the OG card
   tools/            dev-server.mjs (mock API), build_archive.py (archive -> JSON)
-  tests/            smoke_test_v2.py (95 checks), production_check.py (78 checks)
+  tests/            smoke_test_v2.py (103 checks), production_check.py (live check)
 
 packages/shared/    Code shared by worker and web (tier maths, types, hero keys)
 docs/               Brand identity, architecture notes
 ```
+
+## Schedules
+
+Three clocks drive the site, and they are deliberately hours apart so a
+failed run has time to be caught before it is published.
+
+| Clock | When | What it does |
+|---|---|---|
+| `auto-update` (GitHub Action) | 18:00 UTC daily | re-scrapes the archive datasets and commits `[auto-update]` |
+| Worker cron | 02:00 UTC daily | refreshes the live dataset into KV and takes the day's snapshot |
+| `QA Production` (GitHub Action) | 03:00 UTC daily | probes both live URLs, an hour after the refresh |
 
 ## How the two layers meet
 
@@ -116,12 +135,12 @@ cd .. && node --experimental-strip-types --import ./worker/tests/register-ts.mjs
 
 ```bash
 cd live
-python3 tests/smoke_test_v2.py                                        # 95 checks, browser
-QA_BASE=https://mlbb-almanac.pages.dev python3 tests/production_check.py   # 78 checks, live
-cd ../archive && python3 -m pytest tests/ -q                           # archive suite
+python3 tests/smoke_test_v2.py                                        # 103 checks, browser
+QA_BASE=https://mlbb-almanac.pages.dev python3 tests/production_check.py   # live check
+cd ../archive && python3 -m pytest tests/ -q                           # archive suite (21)
 
-cd live/web && npm test            # 60 checks - component + DOM (vitest)
-npm test                            # 34 checks - shared + pages (vitest, root)
+cd live/web && npm test            # 128 checks - component + DOM (vitest)
+npm test                            # 54 checks - shared + pages (vitest, root)
 cd live/worker && npm test          # 25 checks - worker (node --test)
 ```
 
@@ -172,12 +191,12 @@ Identity, palette, voice and taglines live in
 
 ## Related repositories
 
-Both were consolidated into this one. They remain readable, and their
-auto-update and QA workflows still run, but deploys are disabled there so an
-old push cannot overwrite the live site.
+Both were consolidated into this one and are now **archived** (read-only).
+Their workflows no longer run, so an old push cannot overwrite the live site
+and the two repos cannot drift apart from the monorepo again.
 
-- [`mlbb-data-workflow`](https://github.com/ryujin-hue/mlbb-data-workflow) — now `live/`
-- [`mlbb-historical-database`](https://github.com/ryujin-hue/mlbb-historical-database) — now `archive/`
+- [`mlbb-data-workflow`](https://github.com/ryujin-hue/mlbb-data-workflow) — archived; now `live/`
+- [`mlbb-historical-database`](https://github.com/ryujin-hue/mlbb-historical-database) — archived; now `archive/`
 
 ## License
 

@@ -78,13 +78,25 @@ external domains"). Jadi `pages/functions/` memproksi `/api/*` dan `/audio/*`
 ke Worker. Browser kekal satu origin - tiada CORS, tiada perubahan client,
 `connect-src 'self'` kekal.
 
-Tiga fungsi Pages:
+Fungsi Pages:
 
 | Fungsi | Tujuan |
 |---|---|
 | `api/[[path]].ts` | proksi ke Worker |
 | `audio/[[path]].ts` | proksi ke Worker (Range 206 dikekalkan) |
-| `heroes/[hero_name]/og.ts` | kad Open Graph 1200x630 PNG |
+| `_middleware.ts` | menyuntik meta `og:` / `twitter:` mengikut laluan |
+| `heroes/[hero_name]/og.ts` | kad Open Graph 1200x630 PNG untuk satu hero |
+| `draft/og.ts` | kad PNG ringkasan draf (pick + ban) |
+| `builder/og.ts` | kad PNG build 6 slot |
+| `compare/og.ts` | kad PNG dua hero bersebelahan |
+| `og/site.ts` | kad PNG umum laman |
+| `sitemap.xml.ts` | sitemap dijana dari arkib |
+| `robots.txt.ts` | robots + rujukan sitemap |
+
+`_routes.json` ialah **senarai putih**: hanya laluan di dalamnya yang
+mencapai Functions. `og:` / `twitter:` meta perlu suntikan server-side
+kerana crawler sosial tidak menjalankan JavaScript - dan `og:image` mesti
+URL **absolut HTTPS**, sebab crawler tidak menyelesaikan URL relatif.
 
 ### Kad OG
 

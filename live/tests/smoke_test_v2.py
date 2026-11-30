@@ -128,8 +128,8 @@ def main() -> int:
                 ".topnav__link", "els => els.map(e => e.textContent.trim())"
             )
             ck(
-                "navigasi atas: 8 item",
-                len(nav_links) == 8,
+                "navigasi atas: 10 item",
+                len(nav_links) == 10,
                 str(nav_links),
             )
             ck(
@@ -142,13 +142,11 @@ def main() -> int:
                     "Patch Notes",
                     "Items",
                     "Draft",
+                    "Builder",
+                    "Compare",
                     "Data",
                 ],
                 str(nav_links),
-            )
-            ck(
-                "navigasi bawah (mobile) 5 item",
-                len(page.query_selector_all(".tabbar__link")) == 5,
             )
 
             # Halaman Meta kini di /meta (landing ialah Heroes).
@@ -184,6 +182,39 @@ def main() -> int:
                 "bp=" in page.url or page.url.endswith("/draft"),
                 page.url,
             )
+
+            # ------------------------------------------- 1c. Build calculator
+            body = goto("/builder", wait=".pagehead__title")
+            ck("Builder: halaman dipapar", "Build" in body)
+            ck(
+                "Builder: enam slot item",
+                len(page.query_selector_all("li.slot")) == 6,
+                str(len(page.query_selector_all("li.slot"))),
+            )
+            ck(
+                "Builder: slot spell + emblem",
+                len(page.query_selector_all(".slot__idx")) >= 8,
+                str(len(page.query_selector_all(".slot__idx"))),
+            )
+            ck(
+                "Builder: katalog item boleh cari",
+                bool(page.query_selector("input[type='search'], input[placeholder*='ari']")),
+            )
+            ck(
+                "Builder: jumlah kos emas dipapar",
+                "gold" in body.lower(),
+                "",
+            )
+
+            # ------------------------------------------ 1d. Hero vs hero compare
+            body = goto("/compare?a=fanny&b=ling", wait=".pagehead__title")
+            ck("Compare: halaman dipapar", "Compare" in body or "vs" in body.lower())
+            ck(
+                "Compare: dua kolum dikongsi",
+                len(page.query_selector_all(".cmp__row, .cmp")) >= 1,
+                str(len(page.query_selector_all(".cmp__row"))),
+            )
+            ck("Compare: keadaan dalam URL", "a=fanny" in page.url, page.url)
 
             # ------------------------------------------------- 2. routing
             page.click(".topnav__link:has-text('Patches')")
@@ -422,25 +453,32 @@ def main() -> int:
             mp.on("pageerror", lambda e: errors.append(f"MOBILE PAGEERROR {e}"))
             mp.goto(BASE + "/", wait_until="domcontentloaded", timeout=60000)
             mp.wait_for_timeout(2200)
-            ck("Mobile: bar bawah kelihatan", mp.is_visible(".tabbar"))
+            ck("Mobile: bar bawah kelihatan", mp.is_visible(".dock"))
             ck("Mobile: bar atas desktop tersembunyi", not mp.is_visible(".topnav"))
-            mp.click(".tabbar__link:has-text('Patches')")
-            mp.wait_for_timeout(1200)
-            ck("Mobile: tab bawah -> /patches", mp.url.endswith("/patches"), mp.url)
-            mp.click(".tabbar__link:has-text('More')")
+            ck(
+                "Mobile: dock 5 item (Heroes, Meta, Draft, Builder, More)",
+                len(mp.query_selector_all(".dock__item")) == 5,
+                str(len(mp.query_selector_all(".dock__item"))),
+            )
+            mp.click(".dock__item:has-text('Builder')")
+            mp.wait_for_timeout(1400)
+            ck("Mobile: dock -> /builder", mp.url.endswith("/builder"), mp.url)
+            mp.goto(BASE + "/", wait_until="domcontentloaded", timeout=60000)
+            mp.wait_for_timeout(2000)
+            mp.click(".dock__item:has-text('More')")
             mp.wait_for_timeout(900)
             ck(
-                "Mobile: menu More ada Items + Draft + Data",
-                mp.is_visible(".moremenu__link:has-text('Items')")
-                and mp.is_visible(".moremenu__link:has-text('Draft')")
-                and mp.is_visible(".moremenu__link:has-text('Data')"),
+                "Mobile: drawer More ada Items + Compare + Data",
+                mp.is_visible(".drawer__item:has-text('Items')")
+                and mp.is_visible(".drawer__item:has-text('Compare')")
+                and mp.is_visible(".drawer__item:has-text('Data')"),
             )
             # footer tidak tenggelam bawah tab bar
             mp.evaluate("() => window.scrollTo(0, document.body.scrollHeight)")
             mp.wait_for_timeout(500)
             clearance = mp.evaluate(
                 """() => {
-                    const bar = document.querySelector('.tabbar').getBoundingClientRect();
+                    const bar = document.querySelector('.dock').getBoundingClientRect();
                     let max = 0;
                     document.querySelectorAll('.footer *').forEach((el) => {
                         const r = el.getBoundingClientRect();

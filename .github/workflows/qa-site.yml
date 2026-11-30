@@ -79,6 +79,15 @@ jobs:
         working-directory: live
         run: python3 tools/build_archive.py
 
+      # Suite pytest arkib (FastAPI + penjana data). Failing di sini
+      # bermakna arkib yang dipaparkan di laman tidak boleh dipercayai.
+      - name: Archive pytest suite
+        working-directory: archive
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install -r api/requirements.txt
+          python3 -m pytest tests/ -q
+
       - name: Web typecheck + build
         working-directory: live/web
         run: npm run build

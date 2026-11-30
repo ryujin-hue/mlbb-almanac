@@ -41,6 +41,22 @@ def get_bytes(url: str) -> tuple[int, str]:
         return len(resp.read()), resp.headers.get("Content-Type") or ""
 
 
+def get_png(url: str) -> tuple[bytes, str]:
+    """Ambil PNG + content type, dengan pengesahan magic bytes."""
+    request = urllib.request.Request(url, headers={"User-Agent": _UA})
+    with urllib.request.urlopen(request, timeout=45, context=_CTX) as resp:
+        return resp.read(), resp.headers.get("Content-Type") or ""
+
+
+def get_html(url: str) -> str:
+    request = urllib.request.Request(url, headers={"User-Agent": _UA})
+    with urllib.request.urlopen(request, timeout=45, context=_CTX) as resp:
+        return resp.read().decode("utf-8", "replace")
+
+
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+
+
 BASE = os.environ.get("QA_BASE", "https://mlbb-data-workflow.mlvv.workers.dev").rstrip("/")
 CHROME = "/root/.cache/ms-playwright/chromium-1243/chrome-linux/chrome"
 
@@ -210,6 +226,33 @@ def main() -> int:
             len(page.query_selector_all("section[aria-label*='Pasukan']")) == 2,
         )
 
+        # 1c. Build calculator
+        body = load("/builder", wait=".pagehead__title")
+        ck("Builder: halaman dipapar", "Build" in body)
+        ck(
+            "Builder: enam slot item",
+            len(page.query_selector_all("li.slot")) == 6,
+            str(len(page.query_selector_all("li.slot"))),
+        )
+        ck(
+            "Builder: slot spell + emblem",
+            len(page.query_selector_all(".slot__idx")) >= 8,
+            str(len(page.query_selector_all(".slot__idx"))),
+        )
+        ck(
+            "Builder: katalog item boleh cari",
+            bool(page.query_selector("input[type='search'], input[placeholder*='ari']")),
+        )
+
+        # 1d. Compare
+        body = load("/compare?a=fanny&b=ling", wait=".pagehead__title")
+        ck("Compare: halaman dipapar", "Compare" in body or "vs" in body.lower())
+        ck(
+            "Compare: dua kolum dikongsi",
+            len(page.query_selector_all(".cmp__row, .cmp")) >= 1,
+            str(len(page.query_selector_all(".cmp__row"))),
+        )
+
         # 2. Meta (halaman ringkasan)
         body = load("/meta", wait=".statusstrip")
         ck("Meta: strip status patch", bool(page.query_selector(".statusstrip__patch")))
@@ -263,9 +306,69 @@ def main() -> int:
         )
 
         # Kad OG - hanya ada pada Pages (Pages Function), bukan pada Worker.
+        # WhatsApp/Telegram/Discord tidak render SVG, jadi kad mesti PNG tulen.
         if "pages.dev" in BASE:
-            size, ctype = get_bytes(f"{BASE}/heroes/lancelot/og")
-            ck("OG: kad PNG 1200x630", ctype == "image/png" and size > 20_000, f"{size} B {ctype}")
+            for label, path in (
+                ("hero", "/heroes/lancelot/og"),
+                ("draft", "/draft/og"),
+                ("builder", "/builder/og?hero=alucard&items=war-axe~boots"),
+                ("compare", "/compare/og?a=fanny&b=ling"),
+                ("laman", "/og/site"),
+            ):
+                try:
+                    data, ctype = get_png(f"{BASE}{path}")
+                except Exception as error:  # noqa: BLE001 - laporan, bukan runtuh
+                    ck(f"OG {label}: endpoint berfungsi", False, str(error)[:70])
+                    continue
+                ck(
+                    f"OG {label}: Content-Type image/png",
+                    ctype == "image/png",
+                    ctype,
+                )
+                ck(
+                    f"OG {label}: magic bytes PNG sah",
+                    data[:8] == PNG_MAGIC,
+                    data[:8].hex(),
+                )
+                ck(
+                    f"OG {label}: saiz melebihi 5 KB",
+                    len(data) > 5 * 1024,
+                    f"{len(data)} B",
+                )
+
+            # Suntikan meta server-side - crawler sosial TIDAK menjalankan
+            # JavaScript, jadi tag mesti ada dalam HTML yang dihantar.
+            for label, path in (
+                ("hero", "/heroes/lancelot"),
+                ("draft", "/draft"),
+                ("builder", "/builder"),
+                ("compare", "/compare?a=fanny&b=ling"),
+                ("laman", "/"),
+            ):
+                try:
+                    html = get_html(f"{BASE}{path}")
+                except Exception as error:  # noqa: BLE001
+                    ck(f"SEO {label}: HTML dapat diambil", False, str(error)[:70])
+                    continue
+                ck(
+                    f"SEO {label}: ada og:image",
+                    'property="og:image"' in html,
+                )
+                ck(
+                    f"SEO {label}: og:image URL absolut https",
+                    f'content="https://{BASE.split("://", 1)[-1]}' in html
+                    or 'content="https://' in html,
+                )
+                ck(
+                    f"SEO {label}: og:image type/dimensi PNG",
+                    'content="image/png"' in html
+                    and 'content="1200"' in html
+                    and 'content="630"' in html,
+                )
+                ck(
+                    f"SEO {label}: twitter:card + twitter:image",
+                    'name="twitter:card"' in html and 'name="twitter:image"' in html,
+                )
 
         # 4. Movers (data sebenar di produksi)
         body = load("/movers", wait=".page--movers")

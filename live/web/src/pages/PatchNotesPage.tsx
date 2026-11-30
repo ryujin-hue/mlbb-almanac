@@ -115,6 +115,9 @@ export function PatchNotesPage() {
                       src={article.image}
                       alt=""
                       loading="lazy"
+                      decoding="async"
+                      width={320}
+                      height={180}
                       referrerPolicy="no-referrer"
                     />
                   ) : null}

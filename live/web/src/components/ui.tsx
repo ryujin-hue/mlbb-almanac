@@ -204,11 +204,27 @@ export function Sheet({
 
 // -------------------------------------------------------------- empty state
 
-export function EmptyState({ title, detail }: { title: string; detail?: string }) {
+export function EmptyState({
+  title,
+  detail,
+  actionLabel,
+  onAction,
+}: {
+  title: string;
+  detail?: string;
+  /** Label butang pemulihan (contoh "Reset filter"). */
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
   return (
     <div className="empty">
       <p className="empty__title">{title}</p>
       {detail ? <p className="empty__detail">{detail}</p> : null}
+      {actionLabel && onAction ? (
+        <button type="button" className="btn btn--sm btn--primary" onClick={onAction}>
+          {actionLabel}
+        </button>
+      ) : null}
     </div>
   );
 }

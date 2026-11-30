@@ -39,6 +39,8 @@ export interface HeroFilterApi extends HeroFilterState {
   toggleDirection: () => void;
   toggleRole: (value: string) => void;
   toggleLane: (value: string) => void;
+  /** Tukar lane tunggal (cip pintasan). `null` buang penapis lane. */
+  setLane: (value: string | null) => void;
   toggleDamageType: (value: string) => void;
   clearFilters: () => void;
   setView: (value: HeroView) => void;
@@ -113,6 +115,14 @@ export function useHeroFilters(): HeroFilterApi {
 
   const toggleRole = useCallback((value: string) => toggleValue('role', value), [toggleValue]);
   const toggleLane = useCallback((value: string) => toggleValue('lane', value), [toggleValue]);
+  const setLane = useCallback(
+    (value: string | null) =>
+      write((next) => {
+        next.delete('lane');
+        if (value) next.append('lane', value);
+      }),
+    [write]
+  );
   const toggleDamageType = useCallback(
     (value: string) => toggleValue('dmg', value),
     [toggleValue]
@@ -165,6 +175,7 @@ export function useHeroFilters(): HeroFilterApi {
     toggleDirection,
     toggleRole,
     toggleLane,
+    setLane,
     toggleDamageType,
     clearFilters,
     setView,

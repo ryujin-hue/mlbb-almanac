@@ -20,6 +20,7 @@ import {
   UnverifiedTag,
 } from '../components/ui';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { ShareCard } from '../components/ShareCard';
 import {
   API,
   fetchJson,
@@ -222,6 +223,14 @@ export function HeroDetailPage({
             {hero.damage_type ? <span>{hero.damage_type}</span> : null}
             <Delta value={delta?.tier_score_delta ?? null} />
           </div>
+        </div>
+        <div className="detailhead__share">
+          <ShareCard
+            cardUrl={`/heroes/${encodeURIComponent(heroId)}/og`}
+            title={`${name} — MLBB Almanac`}
+            text={`${name}: win rate, tier dan sejarah patch`}
+            shareUrl={`/heroes/${encodeURIComponent(heroId)}`}
+          />
         </div>
       </header>
 

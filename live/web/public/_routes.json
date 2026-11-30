@@ -3,7 +3,18 @@
   "include": [
     "/api/*",
     "/audio/*",
-    "/heroes/*/og"
+    "/heroes/*/og",
+    "/heroes/*",
+    "/draft",
+    "/draft/og",
+    "/builder",
+    "/builder/og",
+    "/compare",
+    "/compare/og",
+    "/og/site",
+    "/sitemap.xml",
+    "/robots.txt",
+    "/"
   ],
   "exclude": []
 }

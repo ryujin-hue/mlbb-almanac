@@ -174,7 +174,14 @@ function renderImage(line: string): ReactNode {
   const src = match[2] ?? '';
   return (
     <figure className="md__figure">
-      <img src={src} alt={alt} loading="lazy" decoding="async" />
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        width={720}
+        height={405}
+      />
       {alt ? <figcaption>{alt}</figcaption> : null}
     </figure>
   );

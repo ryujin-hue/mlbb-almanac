@@ -6,6 +6,8 @@
  */
 import { DraftPickSimulator } from '../components/DraftPickSimulator';
 import { ErrorBoundary } from '../components/ErrorBoundary';
+import { ShareCard } from '../components/ShareCard';
+import { currentUrl } from '../router';
 
 export function DraftPage() {
   return (
@@ -16,6 +18,14 @@ export function DraftPage() {
           5 pick + 5 ban setiap pasukan. Keadaan draf duduk dalam URL, jadi
           pautan ini boleh dihantar terus kepada rakan.
         </p>
+        <div className="pagehead__actions">
+          <ShareCard
+            cardUrl="/draft/og"
+            title="Draft Pick Simulator — MLBB Almanac"
+            text="Draf 5v5: pick, ban dan amaran komposisi."
+            shareUrl={currentUrl()}
+          />
+        </div>
       </header>
 
       <ErrorBoundary feature="Draft Pick Simulator">

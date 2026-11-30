@@ -1,6 +1,14 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+// Font self-host (subset Latin sahaja supaya bundle kekal kecil).
+// Plus Jakarta Sans untuk UI/heading, JetBrains Mono untuk angka.
+import '@fontsource/plus-jakarta-sans/latin-400.css';
+import '@fontsource/plus-jakarta-sans/latin-600.css';
+import '@fontsource/plus-jakarta-sans/latin-800.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-700.css';
+
 import App from './App';
 import './styles.css';
 

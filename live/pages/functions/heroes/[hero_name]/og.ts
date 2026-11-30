@@ -17,20 +17,13 @@ import {
   type OgHeroCard,
   type OgStatus,
 } from '../../../_shared/og-card';
+import { CACHE_TTL, OG_CACHE_CONTROL, cachedFetch } from '../../../_shared/cache';
 import { renderOgPng } from '../../../_shared/og-render';
 import { DEFAULT_WORKER_ORIGIN } from '../../../_shared/proxy';
 
 interface OgEnv {
   WORKER_ORIGIN?: string;
 }
-
-/** TTL cache (detik) bagi setiap sumber. */
-const CACHE_TTL = {
-  hero: 600,
-  archive: 3600,
-  portrait: 86400,
-  font: 86400,
-} as const;
 
 /** Repo awam yang holds imej arkib - sumber portrait PNG. */
 const ARCHIVE_RAW_BASE =
@@ -70,41 +63,6 @@ function canonicalKey(value: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-}
-
-/**
- * Fetch dengan cache.
- *
- * Cache API Cloudflare hanya boleh menyimpan response 200 jadi ralat
- * tidak dikongsi - request seterusnya cuba lagi.
- */
-async function cachedFetch(
-  request: Request,
-  cacheKey: string,
-  ttlSeconds: number
-): Promise<Response | null> {
-  const cache = caches.default;
-  const key = new Request(cacheKey, { method: 'GET' });
-
-  const hit = await cache.match(key);
-  if (hit) return hit;
-
-  const response = await fetch(request);
-  if (!response.ok) return null;
-
-  const copy = response.clone();
-  await cache.put(
-    key,
-    new Response(copy.body, {
-      status: 200,
-      headers: {
-        'Cache-Control': `public, max-age=${ttlSeconds}`,
-        'Content-Type': copy.headers.get('Content-Type') ?? 'application/octet-stream',
-      },
-    })
-  );
-
-  return response;
 }
 
 /** Status patch terakhir untuk hero: buffed / nerfed / stable. */
@@ -222,7 +180,7 @@ export const onRequest: PagesFunction<OgEnv> = async ({ params, request, env }) 
       status: 200,
       headers: {
         'Content-Type': 'image/png',
-        'Cache-Control': 'public, max-age=604800',
+        'Cache-Control': OG_CACHE_CONTROL,
         'Content-Length': String(png.byteLength),
       },
     });

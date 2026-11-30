@@ -14,6 +14,8 @@
  *   /patch-notes       Patch notes daripada MLBB Hub
  *   /items             Katalog item
  *   /draft             Draft Pick Simulator 5v5
+ *   /builder           Kalkulator build 6 slot
+ *   /compare           Perbandingan hero & patch
  *   /data              Data, sumber, snapshot
  *
  * Query string digunakan untuk menyimpan keadaan paparan (rank, sort, carian,
@@ -87,6 +89,8 @@ export type RouteName =
   | 'patch-notes'
   | 'items'
   | 'draft'
+  | 'builder'
+  | 'compare'
   | 'data';
 
 export interface Route {
@@ -113,6 +117,8 @@ export function matchRoute(path: string): Route {
   if (segments[0] === 'patch-notes') return { name: 'patch-notes', params: {} };
   if (segments[0] === 'items') return { name: 'items', params: {} };
   if (segments[0] === 'draft') return { name: 'draft', params: {} };
+  if (segments[0] === 'builder') return { name: 'builder', params: {} };
+  if (segments[0] === 'compare') return { name: 'compare', params: {} };
   if (segments[0] === 'data') return { name: 'data', params: {} };
   return { name: 'heroes', params: {} };
 }

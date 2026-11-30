@@ -11,7 +11,7 @@ import { Delta, EmptyState, PatchTag, Portrait, Sheet, TierBadge } from '../comp
 import { useAlmanac } from '../data/AlmanacContext';
 import type { ArchiveIndex } from '../data/archive';
 import { RANK_OPTIONS, SORT_OPTIONS, WINDOW_OPTIONS, selectHeroes } from '../data/store';
-import { useHeroFilters, useMoverParams } from '../data/useHeroFilters';
+import { useHeroFilters, useMoverParams, type HeroFilterApi } from '../data/useHeroFilters';
 import { formatPercent } from '../lib/format';
 import { Link } from '../router';
 
@@ -90,9 +90,18 @@ export function HeroesPage({ archive }: Props) {
   const activeFilters = meta.roles.length + meta.lanes.length + meta.damageTypes.length;
 
   if (status === 'loading' && heroes.length === 0) {
+    // Skeleton, bukan teks "Memuat..." - bentuk halaman sudah kelihatan
+    // sebelum data tiba, jadi tiada lompatan susun atur selepas muat.
     return (
-      <div className="page">
-        <div className="state">Memuat dataset…</div>
+      <div className="page page--heroes">
+        <div className="herogrid" aria-hidden="true">
+          {Array.from({ length: 12 }, (_, index) => (
+            <div className="hcard skel skel--card" key={index} />
+          ))}
+        </div>
+        <p className="sr-only" role="status">
+          Memuat dataset…
+        </p>
       </div>
     );
   }
@@ -195,10 +204,14 @@ export function HeroesPage({ archive }: Props) {
         </div>
       </div>
 
+      <QuickPills meta={meta} />
+
       {visible.length === 0 ? (
         <EmptyState
           title="Tiada hero yang sepadan"
           detail="Cuba longgarkan filter rank, role, lane, atau carian."
+          actionLabel="Reset filter"
+          onAction={() => meta.clearFilters()}
         />
       ) : meta.view === 'cards' ? (
         <div className="herogrid">
@@ -403,6 +416,67 @@ function FilterGroup({
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+
+/**
+ * Baris cip pintasan - filter pantas tanpa membuka drawer.
+ *
+ * Baris ini boleh ditatal menegak, jadi ia tidak pushes search bar ke
+ * bawah pada telefon. Setiap cip menapis serta-merta dan kesannya
+ * miserable dalam URL.
+ */
+function QuickPills({ meta }: { meta: HeroFilterApi }) {
+  const noFilters =
+    meta.roles.length === 0 &&
+    meta.lanes.length === 0 &&
+    meta.damageTypes.length === 0 &&
+    meta.query === '';
+
+  const lanes = ['Jungle', 'Gold', 'Mid', 'Roam', 'Exp'];
+
+  return (
+    <div className="pillrow" role="group" aria-label="Filter pantas">
+      <button
+        type="button"
+        className={`pillchip${noFilters ? ' pillchip--on' : ''}`}
+        aria-pressed={noFilters}
+        onClick={() => meta.clearFilters()}
+      >
+        Semua
+      </button>
+      <button
+        type="button"
+        className={`pillchip pillchip--gold${
+          noFilters && meta.sort === 'tier_score' && meta.desc ? ' pillchip--on' : ''
+        }`}
+        aria-pressed={noFilters && meta.sort === 'tier_score' && meta.desc}
+        onClick={() => {
+          meta.clearFilters();
+          // `setSort` menukar arah bila kunci sama - jadi arah dipped
+          // secara eksplisit di sini ("Meta"sentiasa tier_score menurun).
+          if (meta.sort !== 'tier_score') meta.setSort('tier_score');
+          else if (!meta.desc) meta.toggleDirection();
+        }}
+      >
+        🔥 Meta
+      </button>
+      {lanes.map((lane) => {
+        const on = meta.lanes.length === 1 && meta.lanes[0] === lane;
+        return (
+          <button
+            key={lane}
+            type="button"
+            className={`pillchip${on ? ' pillchip--on' : ''}`}
+            aria-pressed={on}
+            onClick={() => meta.setLane(on ? null : lane)}
+          >
+            {lane}
+          </button>
+        );
+      })}
     </div>
   );
 }

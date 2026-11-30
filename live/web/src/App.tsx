@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react';
+
 import { AlmanacProvider, useAlmanac } from './data/AlmanacContext';
 import { BottomNav, TopNav } from './components/shell';
 import { DataPage } from './pages/DataPage';
@@ -12,6 +14,20 @@ import { PatchesPage } from './pages/PatchesPage';
 import { PatchNotesPage } from './pages/PatchNotesPage';
 import { formatDateTime, formatRelative } from './lib/format';
 import { matchRoute, usePath, useScrollReset } from './router';
+
+/**
+ * Halaman berat dimuat secara lazy.
+ *
+ * `/builder` dan `/compare` ialah alat, bukan laluan utama - jadi ia
+ * tidak perlu rides dalam bundle awal yang memuat `/`. Bundle utama
+ * kekal ~95 KB.
+ */
+const BuilderPage = lazy(() =>
+  import('./pages/BuilderPage').then((module) => ({ default: module.BuilderPage }))
+);
+const ComparePage = lazy(() =>
+  import('./pages/ComparePage').then((module) => ({ default: module.ComparePage }))
+);
 
 export default function App() {
   return (
@@ -103,6 +119,18 @@ function Routes({ path }: { path: string }) {
       );
     case 'draft':
       return <DraftPage />;
+    case 'builder':
+      return (
+        <Suspense fallback={<div className="state">Memuat Build Calculator…</div>}>
+          <BuilderPage />
+        </Suspense>
+      );
+    case 'compare':
+      return (
+        <Suspense fallback={<div className="state">Memuat Compare…</div>}>
+          <ComparePage />
+        </Suspense>
+      );
     case 'data':
       return <DataPage />;
     case 'meta':
