@@ -203,6 +203,11 @@
     },
     {
       "system": "Spell",
+      "aspect": "New battle spell (auto-update)",
+      "record_count": 133
+    },
+    {
+      "system": "Spell",
       "aspect": "Revitalize naming",
       "record_count": 1
     },
@@ -222,6 +227,6 @@
       "record_count": 1
     }
   ],
-  "count": 44,
-  "total": 44
+  "count": 45,
+  "total": 45
 }

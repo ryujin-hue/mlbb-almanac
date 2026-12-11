@@ -9,13 +9,13 @@
       "patch_index": 87,
       "mseries": 8,
       "esports": 38,
-      "systems": 98,
+      "systems": 231,
       "client": 53,
       "business": 70,
       "heroes_extra": 45,
       "images_manifest": 683
     },
-    "datasets_total_rows": 1768,
+    "datasets_total_rows": 1901,
     "reference_tables": {
       "battle_spells": 12,
       "change_types": 21,
