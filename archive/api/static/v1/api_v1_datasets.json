@@ -82,7 +82,7 @@
       "table": "systems",
       "file": "systems.csv",
       "columns": "system, aspect, period_or_version, detail, source, image_path, image_source",
-      "row_count": "231",
+      "row_count": "364",
       "description": "98 rows: maps, objectives, economy, modes, ranking, draft, emblems, spells, jungle, roam, academy."
     },
     {
