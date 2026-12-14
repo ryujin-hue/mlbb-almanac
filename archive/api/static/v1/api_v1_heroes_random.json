@@ -2,20 +2,20 @@
   "endpoint": "/api/v1/heroes/random",
   "data": [
     {
-      "hero": "Minsitthar",
-      "role": "fighter",
-      "lane": "Exp Lane/Roam",
+      "hero": "Pharsa",
+      "role": "mage",
+      "lane": "Mid Lane",
       "release_version": "UNVERIFIED",
-      "release_date": "2018-11-20",
+      "release_date": "2017-12-27",
       "price_bp": "32000",
       "price_diamond": "599",
       "reworked_or_revamped": "",
-      "total_buffs": "1",
+      "total_buffs": "0",
       "total_nerfs": "0",
       "total_adjusts": "0",
-      "sources": "https://www.mobilelegends.com/hero (official hero data, patch 2.2.16); https://mlbb.io/en/hero/minsitthar (release date/price); https://mobile-legends.fandom.com/wiki/Minsitthar (Fandom)",
-      "image_path": "images/heroes/minsitthar.png",
-      "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_dbfdfa2d0a3cc95cbc197d0a14d5ecd1.png"
+      "sources": "https://www.mobilelegends.com/hero (official hero data, patch 2.2.16); https://mlbb.io/en/hero/pharsa (release date/price)",
+      "image_path": "images/heroes/pharsa.png",
+      "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_cccf53dbeacc789288ebc1fb63fcf7dd.png"
     }
   ],
   "count": 1,
