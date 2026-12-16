@@ -70,8 +70,13 @@
       "lane": "Mid Lane/Gold Lane",
       "hero_count": "1",
       "description": ""
+    },
+    {
+      "lane": "Mid",
+      "hero_count": "1",
+      "description": ""
     }
   ],
-  "count": 14,
-  "total": 14
+  "count": 15,
+  "total": 15
 }

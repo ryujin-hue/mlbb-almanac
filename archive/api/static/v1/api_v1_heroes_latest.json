@@ -34,6 +34,22 @@
       "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_dd980a8816698f1503cdb76201d17dd0.png"
     },
     {
+      "hero": "Dori",
+      "role": "mage",
+      "lane": "Mid",
+      "release_version": "UNVERIFIED (auto-update; verify vs official patch notes)",
+      "release_date": "2026 (year-only, day UNVERIFIED; auto-update 2026-12-17)",
+      "price_bp": "",
+      "price_diamond": "",
+      "reworked_or_revamped": "",
+      "total_buffs": "0",
+      "total_nerfs": "0",
+      "total_adjusts": "0",
+      "sources": "https://mlbbhub.com/heroes (auto-update 2026-12-17); https://mlbbhub.com/hero/dori",
+      "image_path": "images/heroes/dori.jpg",
+      "image_source": "https://akmweb.youngjoygame.com/web/gms/image/5c00cd79a3f6e48bf10802e7b26ce1b8.jpg"
+    },
+    {
       "hero": "Sora",
       "role": "fighter/assassin",
       "lane": "Exp Lane",
@@ -64,22 +80,6 @@
       "sources": "https://www.mobilelegends.com/hero (official hero data, patch 2.2.16); https://mlbb.io/en/hero/obsidia (release date/price); https://mobile-legends.fandom.com/wiki/Obsidia (Fandom)",
       "image_path": "images/heroes/obsidia.png",
       "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_92bcc9ad2c4c8165a888d34f086a4d28.png"
-    },
-    {
-      "hero": "Zetian",
-      "role": "mage",
-      "lane": "Mid Lane",
-      "release_version": "UNVERIFIED",
-      "release_date": "2025-06-18",
-      "price_bp": "32000",
-      "price_diamond": "599",
-      "reworked_or_revamped": "",
-      "total_buffs": "1",
-      "total_nerfs": "0",
-      "total_adjusts": "0",
-      "sources": "https://www.mobilelegends.com/hero (official hero data, patch 2.2.16); https://mlbb.io/en/hero/zetian (release date/price); https://mobile-legends.fandom.com/wiki/Zetian (Fandom)",
-      "image_path": "images/heroes/zetian.png",
-      "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_22dc8b16ea98a735027c3141b74ef841.png"
     }
   ],
   "count": 5,

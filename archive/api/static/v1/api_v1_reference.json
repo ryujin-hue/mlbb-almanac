@@ -34,7 +34,7 @@
     {
       "table": "hero_lanes",
       "endpoint": "/api/v1/reference/hero_lanes",
-      "row_count": 14
+      "row_count": 15
     },
     {
       "table": "hero_roles",

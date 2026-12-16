@@ -2,13 +2,13 @@
   "endpoint": "/api/v1/reference/roles",
   "data": [
     {
-      "role": "fighter",
+      "role": "mage",
       "hero_count": "25",
       "description": ""
     },
     {
-      "role": "mage",
-      "hero_count": "24",
+      "role": "fighter",
+      "hero_count": "25",
       "description": ""
     },
     {

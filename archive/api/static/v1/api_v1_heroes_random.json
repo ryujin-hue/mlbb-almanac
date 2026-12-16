@@ -2,20 +2,20 @@
   "endpoint": "/api/v1/heroes/random",
   "data": [
     {
-      "hero": "Rafaela",
-      "role": "support",
-      "lane": "Roam",
+      "hero": "Lukas",
+      "role": "fighter",
+      "lane": "Exp Lane/Jungle",
       "release_version": "UNVERIFIED",
-      "release_date": "2016-09-09",
-      "price_bp": "6500",
-      "price_diamond": "299",
+      "release_date": "2024-12-21",
+      "price_bp": "32000",
+      "price_diamond": "599",
       "reworked_or_revamped": "",
       "total_buffs": "2",
       "total_nerfs": "0",
       "total_adjusts": "0",
-      "sources": "https://www.mobilelegends.com/hero (official hero data, patch 2.2.16); https://mlbb.io/en/hero/rafaela (release date/price); https://mobile-legends.fandom.com/wiki/List_of_heroes (Fandom)",
-      "image_path": "images/heroes/rafaela.png",
-      "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_f22e22659e8b1acfb665aec8eaffabd7.png"
+      "sources": "https://www.mobilelegends.com/hero (official hero data, patch 2.2.16); https://mlbb.io/en/hero/lukas (release date/price); https://mobile-legends.fandom.com/wiki/Lukas (Fandom)",
+      "image_path": "images/heroes/lukas.png",
+      "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_454c13b2de7b7d1a20fbf553c620510d.png"
     }
   ],
   "count": 1,

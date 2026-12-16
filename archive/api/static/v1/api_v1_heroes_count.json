@@ -1,7 +1,7 @@
 {
   "endpoint": "/api/v1/heroes/count",
   "data": {
-    "total": 133,
+    "total": 134,
     "primary_roles": [
       "Marksman",
       "assassin",

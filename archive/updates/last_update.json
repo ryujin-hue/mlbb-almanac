@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-12-16 16:23 (+08)",
+  "run_at": "2026-12-17 07:49 (+08)",
   "applied": true,
   "sources_checked": {
     "heroes": "https://mlbbhub.com/heroes",
@@ -9,8 +9,12 @@
     "season": "https://mlbbhub.com/server-time/season-schedule"
   },
   "detected_new": {
-    "patches": [],
-    "heroes": [],
+    "patches": [
+      "2.2.38"
+    ],
+    "heroes": [
+      "Dori"
+    ],
     "items": [],
     "spells": [
       "aamon",
@@ -149,10 +153,10 @@
     ]
   },
   "season_status": {
-    "season": 42,
-    "end_date": "2026-DEC-16",
-    "latest_patch": "2.2.23 (2026-11-11)"
+    "season": 43,
+    "end_date": "2027-MAR-16",
+    "latest_patch": "2.2.38 (2026-12-16)"
   },
   "static_api_rebuilt": true,
-  "rows_appended": 133
+  "rows_appended": 135
 }

@@ -1,5 +1,5 @@
 dataset,raw_change_type,normalized_type,record_count
-hero_changes,New,New,115
+hero_changes,New,New,116
 hero_changes,Buff,Buff,81
 hero_changes,Adjust,Adjust,66
 hero_changes,Nerf,Nerf,55
