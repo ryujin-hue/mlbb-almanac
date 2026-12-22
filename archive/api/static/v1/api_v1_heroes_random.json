@@ -2,20 +2,20 @@
   "endpoint": "/api/v1/heroes/random",
   "data": [
     {
-      "hero": "Martis",
+      "hero": "Aulus",
       "role": "fighter",
       "lane": "Jungle/Exp Lane",
-      "release_version": "UNVERIFIED",
-      "release_date": "2019-09-17",
+      "release_version": "1.6.10",
+      "release_date": "2021-08-31",
       "price_bp": "32000",
       "price_diamond": "599",
-      "reworked_or_revamped": "",
-      "total_buffs": "1",
+      "reworked_or_revamped": "2.2.16 passive rework (official patch notes)",
+      "total_buffs": "3",
       "total_nerfs": "0",
       "total_adjusts": "1",
-      "sources": "https://www.mobilelegends.com/hero (official hero data, patch 2.2.16); https://mlbb.io/en/hero/martis (release date/price); https://mobile-legends.fandom.com/wiki/Masha (Fandom)",
-      "image_path": "images/heroes/martis.png",
-      "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_9691f86f84a553ea3982014738905f3f.png"
+      "sources": "https://www.mobilelegends.com/hero (official hero data, patch 2.2.16); https://mlbb.io/en/hero/aulus (release date/price); https://mobile-legends.fandom.com/wiki/Aulus (Fandom)",
+      "image_path": "images/heroes/aulus.png",
+      "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_4a632ceb1dfcb3aad58a6d02a46a1c9e.png"
     }
   ],
   "count": 1,
