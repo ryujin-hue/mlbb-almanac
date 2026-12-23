@@ -237,10 +237,11 @@ export async function fetchPatchNotes(limit = 40): Promise<PatchNotesPayload> {
     return isPatchArticle(slug);
   });
 
-  // Tarik secara selari dengan had konkurensi: 80 artikel satu per satu
-  // mengambil terlalu lama pada lawatan pertama.
-  const candidates = patchUrls.slice(0, 80);
-  const parsed = await mapWithLimit(candidates, 6, async (url) => {
+  // Hadkan cold-cache fetch kepada 24 artikel terbaru dan 12 request serentak.
+  // Setiap halaman ada timeout 12s; ini mengelakkan satu request API menahan
+  // browser/QA selama beberapa minit ketika KV belum mempunyai cache.
+  const candidates = patchUrls.slice(0, 24);
+  const parsed = await mapWithLimit(candidates, 12, async (url) => {
     try {
       return await parseArticle(url);
     } catch (error) {
