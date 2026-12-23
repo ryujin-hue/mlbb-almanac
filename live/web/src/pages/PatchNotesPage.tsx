@@ -1,15 +1,45 @@
 /**
  * Patch Notes - artikel patch notes daripada MLBB Hub.
  *
- * Halaman shell dipaparkan serta-merta. Permintaan API yang lambat atau
- * sumber luar yang tidak tersedia tidak boleh menghalang tajuk halaman.
+ * Halaman shell dipaparkan serta-merta. Data luar dinormalisasi sebelum
+ * digunakan supaya satu artikel rosak tidak menyebabkan React gagal render.
  */
 import { useMemo, useState } from 'react';
 
-import { useAlmanac } from '../data/AlmanacContext';
+import { useAlmanac, type PatchNoteArticle } from '../data/AlmanacContext';
 import { formatDateTime } from '../lib/format';
 import { Link } from '../router';
 import { EmptyState, ErrorState, Panel, StateBlock } from '../components/ui';
+
+const SOURCE_URL = 'https://mlbbhub.com/news/';
+
+function normalizeArticles(value: unknown): PatchNoteArticle[] {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item) => ({
+      version: typeof item.version === 'string' ? item.version : null,
+      title: typeof item.title === 'string' && item.title.trim() ? item.title : 'Untitled patch note',
+      url: typeof item.url === 'string' && /^https?:\/\//i.test(item.url) ? item.url : SOURCE_URL,
+      published_at: typeof item.published_at === 'string' ? item.published_at : null,
+      summary: typeof item.summary === 'string' ? item.summary : '',
+      image: typeof item.image === 'string' && /^https?:\/\//i.test(item.image) ? item.image : null,
+      blocks: Array.isArray(item.blocks)
+        ? item.blocks
+            .filter(
+              (block): block is { kind: 'h' | 'p'; text: string } =>
+                Boolean(
+                  block &&
+                    typeof block === 'object' &&
+                    ((block as Record<string, unknown>).kind === 'h' ||
+                      (block as Record<string, unknown>).kind === 'p') &&
+                    typeof (block as Record<string, unknown>).text === 'string'
+                )
+            )
+        : [],
+    }));
+}
 
 export function PatchNotesPage() {
   const { patchNotes, patchNotesStatus, archive } = useAlmanac();
@@ -23,7 +53,7 @@ export function PatchNotesPage() {
   }, [archive]);
 
   const articles = useMemo(() => {
-    const list = patchNotes?.articles ?? [];
+    const list = normalizeArticles(patchNotes?.articles);
     const needle = query.trim().toLowerCase();
     if (!needle) return list;
     return list.filter(
@@ -34,19 +64,25 @@ export function PatchNotesPage() {
     );
   }, [patchNotes, query]);
 
+  const sourceUrl =
+    typeof patchNotes?.source_url === 'string' && /^https?:\/\//i.test(patchNotes.source_url)
+      ? patchNotes.source_url
+      : SOURCE_URL;
+  const source = typeof patchNotes?.source === 'string' ? patchNotes.source : 'MLBB Hub';
+  const fetchedAt =
+    typeof patchNotes?.fetched_at === 'string' && patchNotes.fetched_at
+      ? formatDateTime(patchNotes.fetched_at)
+      : 'masa tidak diketahui';
+
   return (
     <div className="page page--patchnotes">
       <div className="pagehead">
         <h1 className="pagehead__title">Patch Notes</h1>
         <p className="pagehead__sub">
           {patchNotes
-            ? `${patchNotes.count} artikel daripada ${patchNotes.source}. Ditarik ${formatDateTime(patchNotes.fetched_at)} UTC. Teks adalah kandungan MLBB Hub - `
+            ? `${typeof patchNotes.count === 'number' ? patchNotes.count : articles.length} artikel daripada ${source}. Ditarik ${fetchedAt} UTC. Teks adalah kandungan MLBB Hub - `
             : 'Artikel dan konteks kemas kini permainan daripada MLBB Hub. '}
-          <a
-            href={patchNotes?.source_url ?? 'https://mlbbhub.com/news/'}
-            target="_blank"
-            rel="noreferrer noopener"
-          >
+          <a href={sourceUrl} target="_blank" rel="noreferrer noopener">
             {patchNotes ? 'buka sumber' : 'MLBB Hub'}
           </a>
           .
@@ -62,8 +98,8 @@ export function PatchNotesPage() {
             patchNotes?.message ??
             'Sumber MLBB Hub tidak dapat dimuatkan sekarang. Halaman lain masih boleh digunakan.'
           }
-          source={patchNotes?.source ?? 'MLBB Hub'}
-          sourceUrl={patchNotes?.source_url ?? 'https://mlbbhub.com/news/'}
+          source={source}
+          sourceUrl={sourceUrl}
         />
       ) : (
         <>
