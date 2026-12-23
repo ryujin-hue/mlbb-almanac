@@ -89,7 +89,7 @@ jobs:
       # secret GitHub. API Cloudflare terus lebih jelas dan tidak bergantung
       # pada versi action.
       - name: Set secret runtime Worker (PandaScore)
-        if: steps.secret.outputs.skip != 'true'
+        if: steps.secret.outputs.skip != 'true' && github.event_name == 'workflow_dispatch'
         env:
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -110,7 +110,7 @@ jobs:
       # Secret refresh manual. Tanpa secret ini, `POST /api/refresh` ditutup
       # (503) - ia menulis ke KV, jadi ia mesti sentiasa proving.
       - name: Set secret runtime Worker (REFRESH_API_TOKEN)
-        if: steps.secret.outputs.skip != 'true'
+        if: steps.secret.outputs.skip != 'true' && github.event_name == 'workflow_dispatch'
         env:
           CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -128,19 +128,26 @@ jobs:
             --data "$payload" | jq -r '.success'
           echo "Secret REFRESH_API_TOKEN ditetapkan."
 
-      - name: Deploy ke Cloudflare Workers
+      - name: Deploy ke Cloudflare Workers (retry jika rate limit)
         if: steps.secret.outputs.skip != 'true'
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy
-          # WAJIB wrangler 4: config repo ialah wrangler.jsonc (JSONC) dan guna
-          # `assets.run_worker_first` sebagai array - wrangler 3 tak boleh
-          # parse dua-dua itu (rangkum "Missing entry-point").
-          wranglerVersion: "4.152.0"
-          # workingDirectory = live/ supaya wrangler jumpa live/wrangler.jsonc
-          # sebagai config root (path relatif: main = worker/src/index.ts,
-          # assets = ./site). Config itu mengandungi relative path, jadi ia
-          # kekal sah walaupun repositori dipindah ke live/.
-          workingDirectory: live
+        working-directory: live/worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npm install --no-save --no-audit --no-fund wrangler@4.152.0
+          # Cloudflare boleh pulangkan 10429 ketika API sibuk. Cuba semula
+          # dengan backoff, bukan terus menggagalkan keseluruhan deployment.
+          for attempt in 1 2 3; do
+            echo "Deploy Worker: cubaan $attempt/3"
+            if npx wrangler deploy --config ../wrangler.jsonc; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Deploy belum berjaya; tunggu ${delay}s sebelum cuba semula."
+              sleep "$delay"
+            fi
+          done
+          echo "::error::Deploy Worker gagal selepas 3 cubaan."
+          exit 1
