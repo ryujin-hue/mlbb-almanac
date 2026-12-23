@@ -4,6 +4,8 @@ name: QA Production
 # ketahuan oleh smoke test lokal - misalnya worker yang gagal deploy, data
 # rate yang kembali null, atau history snapshot yang tidak bertambah.
 on:
+  push:
+    branches: [main]
   schedule:
     # Setiap hari, 3 jam setelah refresh cron 02:00 UTC (09:00 WIB).
     - cron: "0 3 * * *"
