@@ -1,7 +1,7 @@
 {
  "source": "https://mlbb-almanac.pages.dev/api/heroes?rank=all",
  "captured_at": "2026-11-27",
- "count": 133,
+ "count": 134,
  "heroes": [
   {
    "id": "aamon",
@@ -370,6 +370,10 @@
     "Roam"
    ],
    "damage_type": "Magic"
+  },
+  {
+   "id": "dori",
+   "name": "Dori"
   },
   {
    "id": "dyrroth",
