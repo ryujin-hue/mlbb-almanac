@@ -187,12 +187,12 @@ describe('keselarasan kunci arkib <-> live', () => {
   const archiveKeys = archiveNames.map((name) => canonicalHeroKey(name));
   const liveKeys = liveFixture.heroes.map((hero) => canonicalHeroKey(hero.id));
 
-  it('arkib mengandungi 133 hero', () => {
-    expect(archiveNames).toHaveLength(133);
+  it('arkib mengandungi 134 hero', () => {
+    expect(archiveNames).toHaveLength(134);
   });
 
-  it('fixture live mengandungi 133 hero', () => {
-    expect(liveFixture.heroes).toHaveLength(133);
+  it('fixture live mengandungi 134 hero', () => {
+    expect(liveFixture.heroes).toHaveLength(134);
   });
 
   it('100% kunci arkib ada dalam snapshot live', () => {
@@ -200,7 +200,7 @@ describe('keselarasan kunci arkib <-> live', () => {
     expect(alignment.archiveOnly).toEqual([]);
     expect(alignment.liveOnly).toEqual([]);
     expect(alignment.coverage).toBe(1);
-    expect(alignment.matched).toHaveLength(133);
+    expect(alignment.matched).toHaveLength(134);
   });
 
   it('tiada kunci kosong selepas normalisasi', () => {
