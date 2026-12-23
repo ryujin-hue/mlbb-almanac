@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-12-23 06:49 (+08)",
+  "run_at": "2026-12-24 06:39 (+08)",
   "applied": true,
   "sources_checked": {
     "heroes": "https://mlbbhub.com/heroes",
@@ -45,6 +45,7 @@
       "clint",
       "cyclops",
       "diggie",
+      "dori",
       "dyrroth",
       "edith",
       "esmeralda",
@@ -154,5 +155,5 @@
     "latest_patch": "2.2.38 (2026-12-16)"
   },
   "static_api_rebuilt": true,
-  "rows_appended": 133
+  "rows_appended": 134
 }
