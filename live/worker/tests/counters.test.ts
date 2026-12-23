@@ -113,10 +113,15 @@ test('graf counter memenuhi invariant kontrak v1.7', async (t) => {
     `sisi weak counters tidak terbaca (hanya ${fromWeakSide.length} edge)`
   );
 
-  // -- 5. hero tanpa data counter harus tetap ada, bukan hilang --
-  const dori = heroes.find((h) => h.id === 'dori');
-  if (dori) {
-    assert.deepEqual(dori.counters, []);
-    assert.deepEqual(dori.weak_against, []);
+  // -- 5. hero tanpa data counter kekal konsisten dalam katalog --
+  // Jangan hardcode hero tertentu (contohnya Dori) sebagai kosong: upstream
+  // boleh menambah matchup pada bila-bila masa.
+  const withoutCounters = heroes.filter((hero) => hero.counters.length === 0);
+  for (const hero of withoutCounters) {
+    assert.deepEqual(
+      hero.weak_against,
+      [],
+      `${hero.id} tiada counters tetapi mempunyai weak_against`
+    );
   }
 });
