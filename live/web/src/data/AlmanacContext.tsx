@@ -266,6 +266,10 @@ export function AlmanacProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
 
     setPatchNotesStatus('loading');
+    // Hadkan masa menunggu supaya halaman tidak kekal loading jika Worker
+    // atau sumber MLBB Hub lambat/tidak memberi respons.
+    const timeout = window.setTimeout(() => controller.abort(), 20_000);
+
     fetchJson<PatchNotesPayload>('/api/patch-notes', { signal: controller.signal })
       .then((data) => {
         if (cancelled) return;
@@ -274,10 +278,12 @@ export function AlmanacProvider({ children }: { children: ReactNode }) {
       })
       .catch(() => {
         if (!cancelled) setPatchNotesStatus('error');
-      });
+      })
+      .finally(() => window.clearTimeout(timeout));
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timeout);
       controller.abort();
     };
   }, [nonce]);
