@@ -9,8 +9,8 @@
  * Semua kandungan kekal milik MLBB Hub; Almanac hanya memaut ke sumber.
  */
 
-const SITEMAP_URL = 'https://mlbbhub.com/news/sitemap.xml';
-const NEWS_BASE = 'https://mlbbhub.com/news/';
+const PATCH_INDEX_URL = 'https://mlbbhub.com/patch-notes/';
+const PATCH_BASE = 'https://mlbbhub.com/patch-notes/';
 const UA =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 
@@ -77,10 +77,14 @@ async function fetchText(url: string, timeoutMs = 12000): Promise<string> {
   }
 }
 
-function isPatchArticle(slug: string): boolean {
-  if (!slug.includes('patch')) return false;
-  if (EXCLUDE_RE.test(slug.replace(/[-_]/g, ' '))) return false;
-  return true;
+function isPatchArticle(url: string): boolean {
+  try {
+    const parsed = new URL(url, PATCH_BASE);
+    if (parsed.hostname !== 'mlbbhub.com') return false;
+    return /^\/patch-notes\/(original|advance)\/[^/]+\/?$/.test(parsed.pathname);
+  } catch {
+    return false;
+  }
 }
 
 function extractLdJson(html: string): Record<string, unknown> | null {
@@ -183,22 +187,36 @@ function extractImage(html: string, meta: Record<string, unknown>): string | nul
 
 async function parseArticle(url: string): Promise<PatchNoteArticle | null> {
   const html = await fetchText(url);
-  const meta = extractLdJson(html);
-  if (!meta) return null;
+  const meta = extractLdJson(html) ?? {};
 
-  const title = cleanText(String(meta.headline ?? ''));
+  // MLBB Hub moved patch notes from /news/ into dedicated server/version
+  // pages. Keep JSON-LD when present, but support the current SSR page shape.
+  const h1 = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? '';
+  const title = cleanText(String(meta.headline ?? h1));
   if (!title) return null;
 
-  const version = VERSION_RE.exec(title)?.[1] ?? null;
+  const version = VERSION_RE.exec(title)?.[1] ??
+    /\/(?:original|advance)\/([^/?#]+)/i.exec(url)?.[1] ??
+    null;
   const blocks = extractBody(html);
+  const description = html.match(/<meta\s+name=["']description["']\s+content=["']([^"']*)["']/i)?.[1] ?? '';
   const summary =
-    cleanText(String(meta.description ?? '')) || (blocks[0]?.text ?? '');
+    cleanText(String(meta.description ?? description)) || (blocks[0]?.text ?? '');
+
+  const dateText = html.match(/(?:Original|Advance) Server\s+([A-Z][a-z]+\s+\d{1,2},\s+\d{4})/i)?.[1];
+  const parsedDate = dateText ? new Date(dateText) : null;
+  const publishedAt =
+    typeof meta.datePublished === 'string'
+      ? meta.datePublished
+      : parsedDate && Number.isFinite(parsedDate.getTime())
+        ? parsedDate.toISOString()
+        : null;
 
   return {
     version,
     title,
     url,
-    published_at: typeof meta.datePublished === 'string' ? meta.datePublished : null,
+    published_at: publishedAt,
     summary,
     image: extractImage(html, meta),
     blocks,
@@ -230,12 +248,16 @@ async function mapWithLimit<T, R>(
 }
 
 export async function fetchPatchNotes(limit = 40): Promise<PatchNotesPayload> {
-  const xml = await fetchText(SITEMAP_URL);
-  const urls = [...new Set((xml.match(/<loc>([^<]+)<\/loc>/g) ?? []).map((m) => m.replace(/<\/?loc>/g, '')))];
-  const patchUrls = urls.filter((u) => {
-    const slug = u.replace(NEWS_BASE, '');
-    return isPatchArticle(slug);
-  });
+  // Current MLBB Hub exposes patch archives at /patch-notes/; /news/ now
+  // redirects to general articles and the old /news/sitemap.xml is obsolete.
+  const indexHtml = await fetchText(PATCH_INDEX_URL);
+  const hrefs = [...indexHtml.matchAll(/<a\b[^>]*href=["']([^"']*\/patch-notes\/(?:original|advance)\/[^"'#?]+)["'][^>]*>/gi)]
+    .map((match) => {
+      try { return new URL((match[1] ?? '').replace(/&amp;/g, '&'), PATCH_INDEX_URL).toString(); }
+      catch { return ''; }
+    })
+    .filter((url) => url && isPatchArticle(url));
+  const patchUrls = [...new Set(hrefs)];
 
   // Hadkan cold-cache fetch kepada 24 artikel terbaru dan 12 request serentak.
   // Setiap halaman ada timeout 12s; ini mengelakkan satu request API menahan
