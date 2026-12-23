@@ -22,12 +22,6 @@ export const PATCH_NOTES_MAX_AGE_SECONDS = 60 * 60 * 12;
 /** Versi patch: 2.1.70, 2.2.16a, 1.9.90 */
 const VERSION_RE = /\b(\d+\.\d+\.\d+[a-z]?)\b/;
 
-/**
- * Slug yang mengandungi "patch" tetapi BUKAN patch notes (tier list, guide
- *lane). Elak supaya senarai patch notes tidak bercampur dengan tier list.
- */
-const EXCLUDE_RE = /tier[- ]?list|build guide|guide|combo|rotation|roaming guide/i;
-
 export interface PatchNoteArticle {
   version: string | null;
   title: string;
