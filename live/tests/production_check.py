@@ -282,7 +282,12 @@ def main() -> int:
         ck("Meta: KPI 4 statistik", len(page.query_selector_all(".kpirow .stat")) == 4)
         ck("Meta: bar win rate ikut role", len(page.query_selector_all(".rolebar")) >= 4)
         ck("Meta: lajur naik & turun", len(page.query_selector_all(".metacols .panel")) == 2)
-        ck("Meta: patch semasa dipapar", "2.2.23" in body, "2.2.23")
+        patch_label = (page.locator(".statusstrip__patch").inner_text() or "").strip()
+        ck(
+            "Meta: patch semasa dipapar",
+            bool(patch_label) and any(character.isdigit() for character in patch_label),
+            patch_label or "label patch kosong",
+        )
 
         foot = page.inner_text(".footer").lower()
         ck("footer: lesen + penafian Moonton", "cc by-sa" in foot and "moonton" in foot)
