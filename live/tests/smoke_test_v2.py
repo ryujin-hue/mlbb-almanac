@@ -156,7 +156,8 @@ def main() -> int:
             ck("Meta: bar win rate ikut role", len(page.query_selector_all(".rolebar")) >= 4)
             ck("Meta: lajur naik & turun", len(page.query_selector_all(".metacols .panel")) == 2)
             ck("Meta: senarai balance terakhir", len(page.query_selector_all(".balancerow")) >= 1)
-            ck("Meta: patch semasa dipapar", "2.2.23" in body, "2.2.23")
+            current_patch = page.inner_text(".statusstrip__patch").strip() if page.query_selector(".statusstrip__patch") else ""
+            ck("Meta: patch semasa dipapar", bool(current_patch), current_patch or "kosong")
             ck("Meta: panel Apo Pintu masuk", bool(page.query_selector(".tourlist, .empty--error")))
 
             # footer: sumber, lesen, penafian
