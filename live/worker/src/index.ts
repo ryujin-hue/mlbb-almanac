@@ -216,8 +216,24 @@ async function handleGetSnapshots(request: Request, env: Env): Promise<Response>
 async function handleGetPatchNotes(request: Request, env: Env): Promise<Response> {
   const cached = await readPatchNotes(env.MLBB_KV);
 
+  // Jangan biarkan cache kosong (available=false) menjadi kekal. Cuba sumber
+  // sekali lagi pada request seterusnya; hanya simpan payload yang ada artikel.
   if (cached && !cached.available) {
-    return jsonResponse(cached, 200, request, env, { 'Cache-Control': 'public, max-age=600' });
+    try {
+      const fresh = await fetchPatchNotes();
+      if (fresh.available) await writePatchNotes(env.MLBB_KV, fresh);
+      return jsonResponse(fresh, 200, request, env, {
+        'Cache-Control': fresh.available ? 'public, max-age=300' : 'no-store',
+      });
+    } catch (error) {
+      return jsonResponse(
+        { ...cached, message: String(error).slice(0, 160) },
+        200,
+        request,
+        env,
+        { 'Cache-Control': 'no-store' }
+      );
+    }
   }
 
   if (cached && !(await isPatchNotesStale(cached))) {
@@ -225,15 +241,18 @@ async function handleGetPatchNotes(request: Request, env: Env): Promise<Response
   }
 
   if (cached) {
-    // Ada data lama - pulangkan serta segarkan di belakang.
+    // Ada data lama yang sah - pulangkan serta segarkan di belakang.
     void refreshPatchNotes(env).catch(() => undefined);
-    return jsonResponse(cached, 200, request, env, { 'Cache-Control': 'public, max-age=600' });
+    return jsonResponse(cached, 200, request, env, { 'Cache-Control': 'public, max-age=300' });
   }
 
   try {
     const fresh = await fetchPatchNotes();
-    await writePatchNotes(env.MLBB_KV, fresh);
-    return jsonResponse(fresh, 200, request, env, { 'Cache-Control': 'public, max-age=600' });
+    // Cache hanya data yang benar-benar mengandungi artikel.
+    if (fresh.available) await writePatchNotes(env.MLBB_KV, fresh);
+    return jsonResponse(fresh, 200, request, env, {
+      'Cache-Control': fresh.available ? 'public, max-age=300' : 'no-store',
+    });
   } catch (error) {
     return jsonResponse(
       {
@@ -249,7 +268,7 @@ async function handleGetPatchNotes(request: Request, env: Env): Promise<Response
       200,
       request,
       env,
-      { 'Cache-Control': 'public, max-age=60' }
+      { 'Cache-Control': 'no-store' }
     );
   }
 }
