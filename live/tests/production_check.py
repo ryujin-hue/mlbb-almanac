@@ -194,7 +194,30 @@ def main() -> int:
             """Muat laluan terus dari server - menguji SPA fallback."""
             resp = page.goto(f"{BASE}{path}", wait_until="domcontentloaded", timeout=60_000)
             if wait:
-                page.wait_for_selector(wait, timeout=45_000)
+                try:
+                    page.wait_for_selector(wait, timeout=45_000)
+                except Exception:
+                    # Jangan sembunyikan kegagalan produksi: rekod keadaan DOM,
+                    # tajuk, URL akhir dan ralat JS supaya punca sebenar boleh dikenal pasti.
+                    print(f"  DIAGNOSTIC {path}: url={page.url!r}", flush=True)
+                    try:
+                        print(f"  DIAGNOSTIC title={page.title()!r}", flush=True)
+                        print(
+                            "  DIAGNOSTIC body="
+                            + page.locator("body").inner_text(timeout=5_000)[:1600].replace("\\n", " | "),
+                            flush=True,
+                        )
+                        print(
+                            f"  DIAGNOSTIC selector_count={page.locator(wait).count()}",
+                            flush=True,
+                        )
+                    except Exception as diagnostic_error:
+                        print(f"  DIAGNOSTIC capture failed: {diagnostic_error}", flush=True)
+                    print(
+                        "  DIAGNOSTIC js_errors=" + "; ".join(errors[-8:]),
+                        flush=True,
+                    )
+                    raise
             page.wait_for_timeout(settle)
             status = resp.status if resp else 0
             ck(f"laluan {path} 200", status == 200, f"status={status}")
