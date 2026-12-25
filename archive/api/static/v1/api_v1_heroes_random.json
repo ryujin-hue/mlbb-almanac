@@ -2,20 +2,20 @@
   "endpoint": "/api/v1/heroes/random",
   "data": [
     {
-      "hero": "Lesley",
-      "role": "Marksman/assassin",
-      "lane": "Gold Lane",
+      "hero": "Yve",
+      "role": "mage",
+      "lane": "Mid Lane",
       "release_version": "UNVERIFIED",
-      "release_date": "2018-01-01",
+      "release_date": "2021-02-12",
       "price_bp": "32000",
       "price_diamond": "599",
       "reworked_or_revamped": "",
       "total_buffs": "0",
-      "total_nerfs": "0",
+      "total_nerfs": "2",
       "total_adjusts": "1",
-      "sources": "https://www.mobilelegends.com/hero (official hero data, patch 2.2.16); https://mlbb.io/en/hero/lesley (release date/price)",
-      "image_path": "images/heroes/lesley.png",
-      "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_2bd608ac82a1af4783c5d0fff0c280dc.png"
+      "sources": "https://www.mobilelegends.com/hero (official hero data, patch 2.2.16); https://mlbb.io/en/hero/yve (release date/price)",
+      "image_path": "images/heroes/yve.png",
+      "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_d8cc30b9d273a81bd838afc691852b6f.png"
     }
   ],
   "count": 1,

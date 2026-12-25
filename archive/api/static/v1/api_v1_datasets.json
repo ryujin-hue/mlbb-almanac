@@ -75,14 +75,14 @@
       "table": "patch_index",
       "file": "patch_index.csv",
       "columns": "version, date, source",
-      "row_count": "88",
+      "row_count": "89",
       "description": "Patch version timeline 1.1.23.109.1 -> latest live patch with dates and sources."
     },
     {
       "table": "systems",
       "file": "systems.csv",
       "columns": "system, aspect, period_or_version, detail, source, image_path, image_source",
-      "row_count": "2095",
+      "row_count": "2229",
       "description": "98 rows: maps, objectives, economy, modes, ranking, draft, emblems, spells, jungle, roam, academy."
     },
     {
