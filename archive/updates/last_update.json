@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-12-26 06:33 (+08)",
+  "run_at": "2026-12-27 05:29 (+08)",
   "applied": true,
   "sources_checked": {
     "heroes": "https://mlbbhub.com/heroes",
@@ -9,9 +9,7 @@
     "season": "https://mlbbhub.com/server-time/season-schedule"
   },
   "detected_new": {
-    "patches": [
-      "2.2.38a"
-    ],
+    "patches": [],
     "heroes": [],
     "items": [],
     "spells": [
@@ -157,5 +155,5 @@
     "latest_patch": "2.2.38a (2026-12-24)"
   },
   "static_api_rebuilt": true,
-  "rows_appended": 135
+  "rows_appended": 134
 }

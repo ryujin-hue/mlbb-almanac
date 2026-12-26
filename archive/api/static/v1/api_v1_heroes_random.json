@@ -2,20 +2,20 @@
   "endpoint": "/api/v1/heroes/random",
   "data": [
     {
-      "hero": "Yve",
-      "role": "mage",
-      "lane": "Mid Lane",
+      "hero": "Franco",
+      "role": "tank",
+      "lane": "Roam",
       "release_version": "UNVERIFIED",
-      "release_date": "2021-02-12",
+      "release_date": "2016 (year-only, day UNVERIFIED)",
       "price_bp": "32000",
-      "price_diamond": "599",
+      "price_diamond": "749",
       "reworked_or_revamped": "",
       "total_buffs": "0",
-      "total_nerfs": "2",
-      "total_adjusts": "1",
-      "sources": "https://www.mobilelegends.com/hero (official hero data, patch 2.2.16); https://mlbb.io/en/hero/yve (release date/price)",
-      "image_path": "images/heroes/yve.png",
-      "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_d8cc30b9d273a81bd838afc691852b6f.png"
+      "total_nerfs": "1",
+      "total_adjusts": "0",
+      "sources": "https://www.mobilelegends.com/hero (official hero data, patch 2.2.16); https://mlbb.io/en/hero/franco (release date/price)",
+      "image_path": "images/heroes/franco.png",
+      "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_d21e5731e8bf993a9b3271767a3b3b97.png"
     }
   ],
   "count": 1,
