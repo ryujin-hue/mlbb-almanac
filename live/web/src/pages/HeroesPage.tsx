@@ -1,16 +1,16 @@
 /**
  * Senarai hero - /heroes
  *
- * Dua paparan (Kad / Jadual), filter dalam drawer, dan setiap baris boleh
- * dibuka ke detail hero (Overview | Balance history).
+ * Dua paparan (Kad / Jadual boleh-isih), filter padat (laci + pil lane),
+ * dan setiap baris boleh dibuka ke detail hero.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { FOCUS_SEARCH_EVENT } from '../components/shell';
-import { Delta, EmptyState, PatchTag, Portrait, Sheet, TierBadge } from '../components/ui';
+import { Delta, EmptyState, Icon, PatchTag, Portrait, Sheet, TierBadge } from '../components/ui';
 import { useAlmanac } from '../data/AlmanacContext';
 import type { ArchiveIndex } from '../data/archive';
-import { RANK_OPTIONS, SORT_OPTIONS, WINDOW_OPTIONS, selectHeroes } from '../data/store';
+import { RANK_OPTIONS, SORT_OPTIONS, WINDOW_OPTIONS, selectHeroes, type SortKey } from '../data/store';
 import { useHeroFilters, useMoverParams, type HeroFilterApi } from '../data/useHeroFilters';
 import { formatPercent } from '../lib/format';
 import { Link } from '../router';
@@ -21,14 +21,11 @@ interface Props {
 
 export function HeroesPage({ archive }: Props) {
   const { heroes, deltas, status } = useAlmanac();
-  // Keadaan filter berada dalam URL - boleh dikongsi, boleh dikembalikan
-  // dengan butang "kembali" pelayar.
   const meta = useHeroFilters();
   const mover = useMoverParams();
   const [filterOpen, setFilterOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  // Cari dari navigasi atas: fokus medan carian.
   useEffect(() => {
     const focus = () => searchRef.current?.focus();
     window.addEventListener(FOCUS_SEARCH_EVENT, focus);
@@ -59,7 +56,6 @@ export function HeroesPage({ archive }: Props) {
     return map;
   }, [archive, heroes]);
 
-  // Bilangan nota patch arkib - asas sort "Nota Patch".
   const archiveChanges = useMemo(() => {
     const map = new Map<string, number>();
     for (const hero of heroes) {
@@ -89,13 +85,32 @@ export function HeroesPage({ archive }: Props) {
 
   const activeFilters = meta.roles.length + meta.lanes.length + meta.damageTypes.length;
 
+  const sortHeader = (label: string, key: SortKey, numeric = false) => {
+    const active = meta.sort === key;
+    const ariaSort = active ? (meta.desc ? 'descending' : 'ascending') : 'none';
+    return (
+      <th className={numeric ? 'num' : undefined} aria-sort={ariaSort}>
+        <button
+          type="button"
+          className={`tbl__sort${active ? ' tbl__sort--on' : ''}`}
+          onClick={() => meta.setSort(key)}
+        >
+          {label}
+          {active ? (
+            <span className="tbl__sort-arrow" aria-hidden="true">
+              {meta.desc ? '↓' : '↑'}
+            </span>
+          ) : null}
+        </button>
+      </th>
+    );
+  };
+
   if (status === 'loading' && heroes.length === 0) {
-    // Skeleton, bukan teks "Memuat..." - bentuk halaman sudah kelihatan
-    // sebelum data tiba, jadi tiada lompatan susun atur selepas muat.
     return (
       <div className="page page--heroes">
         <div className="herogrid" aria-hidden="true">
-          {Array.from({ length: 12 }, (_, index) => (
+          {Array.from({ length: 15 }, (_, index) => (
             <div className="hcard skel skel--card" key={index} />
           ))}
         </div>
@@ -111,10 +126,7 @@ export function HeroesPage({ archive }: Props) {
       <div className="toolbar">
         <div className="toolbar__row">
           <div className="toolbar__search">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" strokeLinecap="round" />
-            </svg>
+            <Icon name="search" size={14} />
             <input
               ref={searchRef}
               type="search"
@@ -125,28 +137,6 @@ export function HeroesPage({ archive }: Props) {
             />
           </div>
 
-          <button
-            type="button"
-            className="btn btn--sm"
-            onClick={() => meta.toggleDirection()}
-            aria-label="Ubah arah pengurutan"
-            title={meta.desc ? 'Turun' : 'Naik'}
-          >
-            {meta.desc ? '↓' : '↑'}
-          </button>
-
-          <button
-            type="button"
-            className="btn btn--sm toolbar__filter"
-            onClick={() => setFilterOpen(true)}
-            aria-label="Buka filter"
-          >
-            Filter
-            {activeFilters > 0 ? <span className="btn__badge">{activeFilters}</span> : null}
-          </button>
-        </div>
-
-        <div className="toolbar__row toolbar__scroll">
           <select
             value={meta.rank}
             aria-label="Rank"
@@ -174,7 +164,7 @@ export function HeroesPage({ archive }: Props) {
           <select
             value={meta.sort}
             aria-label="Urutkan"
-            onChange={(event) => meta.setSort(event.target.value as typeof meta.sort)}
+            onChange={(event) => meta.setSort(event.target.value as SortKey)}
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -182,6 +172,27 @@ export function HeroesPage({ archive }: Props) {
               </option>
             ))}
           </select>
+
+          <button
+            type="button"
+            className="btn btn--sm"
+            onClick={() => meta.toggleDirection()}
+            aria-label="Ubah arah pengurutan"
+            title={meta.desc ? 'Turun' : 'Naik'}
+          >
+            {meta.desc ? '↓' : '↑'}
+          </button>
+
+          <button
+            type="button"
+            className="btn btn--sm"
+            onClick={() => setFilterOpen(true)}
+            aria-label="Buka filter"
+          >
+            <Icon name="filter" size={13} />
+            Filter
+            {activeFilters > 0 ? <span className="btn__badge">{activeFilters}</span> : null}
+          </button>
 
           <div className="toggle" role="group" aria-label="Paparan">
             <button
@@ -199,12 +210,57 @@ export function HeroesPage({ archive }: Props) {
               Jadual
             </button>
           </div>
+        </div>
 
+        <div className="toolbar__row toolbar__scroll">
+          <QuickPills meta={meta} />
           <span className="toolbar__count">{visible.length} hero</span>
         </div>
-      </div>
 
-      <QuickPills meta={meta} />
+        {activeFilters > 0 ? (
+          <div className="toolbar__active" aria-label="Filter aktif">
+            {meta.roles.map((role) => (
+              <button
+                key={`role-${role}`}
+                type="button"
+                className="chip"
+                aria-pressed="true"
+                onClick={() => meta.toggleRole(role)}
+              >
+                {role}
+                <Icon name="close" size={11} />
+              </button>
+            ))}
+            {meta.lanes.map((lane) => (
+              <button
+                key={`lane-${lane}`}
+                type="button"
+                className="chip"
+                aria-pressed="true"
+                onClick={() => meta.toggleLane(lane)}
+              >
+                {lane}
+                <Icon name="close" size={11} />
+              </button>
+            ))}
+            {meta.damageTypes.map((dmg) => (
+              <button
+                key={`dmg-${dmg}`}
+                type="button"
+                className="chip"
+                aria-pressed="true"
+                onClick={() => meta.toggleDamageType(dmg)}
+              >
+                {dmg}
+                <Icon name="close" size={11} />
+              </button>
+            ))}
+            <button type="button" className="btn btn--sm btn--ghost" onClick={() => meta.clearFilters()}>
+              Reset
+            </button>
+          </div>
+        ) : null}
+      </div>
 
       {visible.length === 0 ? (
         <EmptyState
@@ -256,13 +312,17 @@ export function HeroesPage({ archive }: Props) {
                     </div>
                   </div>
 
-                  {note && (note.version || note.type) ? (
-                    <div className="hcard__arch">
-                      <PatchTag type={note.type} />
-                      <span className="hcard__arch-v">{note.version}</span>
-                      {note.count > 1 ? <span className="hcard__arch-n">{note.count}×</span> : null}
-                    </div>
-                  ) : null}
+                  <div className="hcard__arch">
+                    {note && (note.version || note.type) ? (
+                      <>
+                        <PatchTag type={note.type} />
+                        <span className="hcard__arch-v">{note.version}</span>
+                        {note.count > 1 ? <span className="hcard__arch-n">{note.count}×</span> : null}
+                      </>
+                    ) : (
+                      <span className="hcard__arch-v muted">Tiada nota patch</span>
+                    )}
+                  </div>
                 </Link>
               </article>
             );
@@ -273,13 +333,13 @@ export function HeroesPage({ archive }: Props) {
           <table className="tbl">
             <thead>
               <tr>
-                <th>Hero</th>
-                <th>Tier</th>
-                <th className="num">WR</th>
-                <th className="num">PR</th>
-                <th className="num">BR</th>
+                {sortHeader('Hero', 'name')}
+                {sortHeader('Tier', 'tier_score')}
+                {sortHeader('WR', 'win_rate', true)}
+                {sortHeader('PR', 'pick_rate', true)}
+                {sortHeader('BR', 'ban_rate', true)}
                 <th className="num">Delta</th>
-                <th>Perubahan terakhir</th>
+                {sortHeader('Perubahan terakhir', 'patch_changes')}
                 <th>Role</th>
               </tr>
             </thead>
@@ -362,12 +422,8 @@ function FilterDrawer({
     return [...set].sort();
   }, [heroes]);
 
-  const reset = () => {
-    meta.clearFilters();
-  };
-
   return (
-    <Sheet open={open} onClose={onClose} title="Filter" side="right">
+    <Sheet open={open} onClose={onClose} title="Filter Hero" side="right">
       <FilterGroup label="Role" options={roles} selected={meta.roles} onToggle={meta.toggleRole} />
       <FilterGroup label="Lane" options={lanes} selected={meta.lanes} onToggle={meta.toggleLane} />
       <FilterGroup
@@ -377,7 +433,7 @@ function FilterDrawer({
         onToggle={meta.toggleDamageType}
       />
       <div className="sheet__actions">
-        <button type="button" className="btn btn--sm" onClick={reset}>
+        <button type="button" className="btn btn--sm" onClick={() => meta.clearFilters()}>
           Reset
         </button>
         <button type="button" className="btn btn--sm btn--primary" onClick={onClose}>
@@ -420,14 +476,7 @@ function FilterGroup({
   );
 }
 
-
-/**
- * Baris cip pintasan - filter pantas tanpa membuka drawer.
- *
- * Baris ini boleh ditatal menegak, jadi ia tidak pushes search bar ke
- * bawah pada telefon. Setiap cip menapis serta-merta dan kesannya
- * miserable dalam URL.
- */
+/** Baris cip pintasan - filter pantas tanpa membuka drawer. */
 function QuickPills({ meta }: { meta: HeroFilterApi }) {
   const noFilters =
     meta.roles.length === 0 &&
@@ -436,32 +485,29 @@ function QuickPills({ meta }: { meta: HeroFilterApi }) {
     meta.query === '';
 
   const lanes = ['Jungle', 'Gold', 'Mid', 'Roam', 'Exp'];
+  const metaOn = noFilters && meta.sort === 'tier_score' && meta.desc;
 
   return (
     <div className="pillrow" role="group" aria-label="Filter pantas">
       <button
         type="button"
-        className={`pillchip${noFilters ? ' pillchip--on' : ''}`}
-        aria-pressed={noFilters}
+        className={`pillchip${noFilters && !metaOn ? ' pillchip--on' : ''}`}
+        aria-pressed={noFilters && !metaOn}
         onClick={() => meta.clearFilters()}
       >
         Semua
       </button>
       <button
         type="button"
-        className={`pillchip pillchip--gold${
-          noFilters && meta.sort === 'tier_score' && meta.desc ? ' pillchip--on' : ''
-        }`}
-        aria-pressed={noFilters && meta.sort === 'tier_score' && meta.desc}
+        className={`pillchip pillchip--gold${metaOn ? ' pillchip--on' : ''}`}
+        aria-pressed={metaOn}
         onClick={() => {
           meta.clearFilters();
-          // `setSort` menukar arah bila kunci sama - jadi arah dipped
-          // secara eksplisit di sini ("Meta"sentiasa tier_score menurun).
           if (meta.sort !== 'tier_score') meta.setSort('tier_score');
           else if (!meta.desc) meta.toggleDirection();
         }}
       >
-        🔥 Meta
+        Meta S+
       </button>
       {lanes.map((lane) => {
         const on = meta.lanes.length === 1 && meta.lanes[0] === lane;

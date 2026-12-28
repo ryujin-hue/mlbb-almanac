@@ -13,11 +13,12 @@ export function DraftPage() {
   return (
     <div className="page">
       <header className="pagehead">
-        <h1 className="pagehead__title">Draft Pick Simulator</h1>
-        <p className="pagehead__sub">
-          5 pick + 5 ban setiap pasukan. Keadaan draf duduk dalam URL, jadi
-          pautan ini boleh dihantar terus kepada rakan.
-        </p>
+        <div className="pagehead__text">
+          <h1 className="pagehead__title">Draft Pick Simulator</h1>
+          <p className="pagehead__sub">
+            5 pick + 5 ban setiap pasukan mengikut turutan kompetitif. Keadaan draf disimpan terus dalam URL.
+          </p>
+        </div>
         <div className="pagehead__actions">
           <ShareCard
             cardUrl="/draft/og"

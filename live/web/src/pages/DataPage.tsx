@@ -1,8 +1,8 @@
 /**
  * Data - /data
  *
- * Transiparensi sahaja: status, sumber, snapshot, statistik arkib, jadual
- * rujukan, dokumen, dan pautan API. Tiada blok promosi.
+ * Transparansi penuh: status dataset, sumber & lesen, sejarah snapshot,
+ * statistik arkib, jadual rujukan, dokumen, dan katalog API.
  */
 import { useEffect, useState } from 'react';
 
@@ -13,11 +13,6 @@ import { useAlmanac } from '../data/AlmanacContext';
 import { archiveApi, type ArchiveDocs, type ArchiveReference } from '../data/archive';
 import { formatDateTime, formatRelative } from '../lib/format';
 
-/**
- * Katalog API - dikelompokkan mengikut sumber data. Setiap endpoint ada
- * satu baris penerangan supaya senarai boleh digunakan tanpa membuka
- * dokumen.
- */
 interface ApiEndpoint {
   path: string;
   desc: string;
@@ -42,16 +37,16 @@ const API_GROUPS: ApiGroup[] = [
     ],
   },
   {
-    title: 'Komunitari',
+    title: 'Komuniti',
     note: 'Sumber luar, diproksikan oleh Worker dan dicache di KV.',
     endpoints: [
       { path: '/api/patch-notes', desc: 'Artikel patch notes daripada MLBB Hub, dikemas kini harian' },
-      { path: '/api/tournaments', desc: 'Tornean MLBB yang akan datang (PandaScore)' },
+      { path: '/api/tournaments', desc: 'Turnamen MLBB yang akan datang (PandaScore)' },
     ],
   },
   {
     title: 'Arkib (statik)',
-    note: 'Dijana semasa build daripada CSV arkib - tanpa API, tanpa cache Worker.',
+    note: 'Dijana semasa build daripada CSV arkib — tanpa API, tanpa cache Worker.',
     endpoints: [
       { path: '/archive/core.json', desc: '87 versi patch, 350 perubahan hero, 99 perubahan item' },
       { path: '/archive/reference.json', desc: '13 jadual rujukan: role, lane, emblem, mata wang' },
@@ -90,22 +85,31 @@ export function DataPage() {
 
   return (
     <div className="page page--data">
-      {/* 1. Status */}
-      <Panel title="Status">
-        <div className="kpirow">
-          <Stat
-            label="Crawl terakhir"
-            value={formatRelative(apiMeta?.lastUpdated ?? manifest?.generated_at_utc ?? null)}
-            note={formatDateTime(apiMeta?.lastUpdated ?? manifest?.generated_at_utc ?? null)}
-          />
-          <Stat label="Snapshot" value={snapshots.length} note="versi tersimpan" />
-          <Stat label="Hero" value={counts?.heroes ?? '—'} note={`${counts?.rated_heroes ?? 0} ber-rate`} />
-          <Stat label="Item" value={counts?.items ?? '—'} note="dalam dataset live" />
+      <header className="pagehead">
+        <div className="pagehead__text">
+          <h1 className="pagehead__title">Status Dataset &amp; API</h1>
+          <p className="pagehead__sub">
+            Sumber data, lesen, sejarah snapshot harian, arkib patch statik, jadual rujukan, dan pautan endpoint.
+          </p>
         </div>
-      </Panel>
+      </header>
+
+      {/* 1. Status */}
+      <div className="kpirow">
+        <Stat
+          label="Crawl terakhir"
+          value={formatRelative(apiMeta?.lastUpdated ?? manifest?.generated_at_utc ?? null)}
+          note={formatDateTime(apiMeta?.lastUpdated ?? manifest?.generated_at_utc ?? null)}
+          accent="live"
+          bordered
+        />
+        <Stat label="Snapshot" value={snapshots.length} note="versi tersimpan" bordered />
+        <Stat label="Hero" value={counts?.heroes ?? '—'} note={`${counts?.rated_heroes ?? 0} ber-rate`} accent="rise" bordered />
+        <Stat label="Item" value={counts?.items ?? '—'} note="dalam dataset live" accent="archive" bordered />
+      </div>
 
       {/* 2. Sumber + lesen */}
-      <Panel title="Sumber">
+      <Panel title="Sumber &amp; Lesen">
         <div className="tablewrap">
           <table className="tbl">
             <thead>
@@ -123,8 +127,8 @@ export function DataPage() {
                       {source.name}
                     </a>
                   </td>
-                  <td>{source.license}</td>
-                  <td className="muted">{formatDateTime(source.retrieved_at_utc)}</td>
+                  <td className="mono">{source.license}</td>
+                  <td className="mono muted">{formatDateTime(source.retrieved_at_utc)}</td>
                 </tr>
               ))}
             </tbody>
@@ -151,7 +155,7 @@ export function DataPage() {
                 {snapshots.map((snapshot) => (
                   <tr key={snapshot.version}>
                     <td className="tbl__version">{snapshot.version}</td>
-                    <td className="muted">{formatDateTime(snapshot.stored_at)}</td>
+                    <td className="mono muted">{formatDateTime(snapshot.stored_at)}</td>
                     <td className="num">{snapshot.counts.heroes}</td>
                     <td className="num">{snapshot.counts.rated_heroes}</td>
                   </tr>
@@ -168,10 +172,10 @@ export function DataPage() {
           <div className="state">Memuat arkib…</div>
         ) : archiveCounts ? (
           <div className="kpirow">
-            <Stat label="Versi patch" value={archiveCounts.patches} accent="archive" />
-            <Stat label="Perubahan hero" value={archiveCounts.hero_changes} />
-            <Stat label="Perubahan item" value={archiveCounts.item_changes} />
-            <Stat label="Jadual rujukan" value={archiveCounts.reference_tables} />
+            <Stat label="Versi patch" value={archiveCounts.patches} accent="archive" bordered />
+            <Stat label="Perubahan hero" value={archiveCounts.hero_changes} bordered />
+            <Stat label="Perubahan item" value={archiveCounts.item_changes} bordered />
+            <Stat label="Jadual rujukan" value={archiveCounts.reference_tables} bordered />
           </div>
         ) : (
           <EmptyState title="Data unavailable" detail="Arkib tidak dapat dimuatkan." />
@@ -217,7 +221,7 @@ export function DataPage() {
         </Panel>
       ) : null}
 
-      {/* 7. Katalog API - dikelompokkan mengikut sumber */}
+      {/* 7. Katalog API */}
       <Panel title="API" hint="8 endpoint langsung + arkib penuh (78 endpoint)">
         <div className="apigroups">
           {API_GROUPS.map((group) => (

@@ -1,12 +1,11 @@
 /**
  * Indeks patch - /patches
  *
- * Patch terkini dipin di atas; senarai penuh di bawah. Semua data dari
- * arkib: patch_index + hero_changes + item_changes.
+ * Patch terkini dipin di atas dengan aksen emas; senarai penuh di bawah.
  */
 import { useMemo, useState } from 'react';
 
-import { ErrorState, PatchTag } from '../components/ui';
+import { ErrorState, Icon, PatchTag } from '../components/ui';
 import type { ArchiveIndex } from '../data/archive';
 import { Link } from '../router';
 
@@ -56,10 +55,21 @@ export function PatchesPage({ archive, archiveStatus, archiveError, reloadArchiv
 
   return (
     <div className="page page--patches">
+      <header className="pagehead">
+        <div className="pagehead__text">
+          <h1 className="pagehead__title">Arkib Patch</h1>
+          <p className="pagehead__sub">
+            {patches.length} versi patch sejak 2016 berserta ringkasan perubahan hero, item, dan sistem.
+          </p>
+        </div>
+      </header>
+
       {current ? (
         <Link to={`/patches/${encodeURIComponent(current.version)}`} className="pin">
-          <div className="pin__label">Patch terkini</div>
-          <div className="pin__version">{current.version}</div>
+          <div>
+            <div className="pin__label">Patch terkini</div>
+            <div className="pin__version">{current.version}</div>
+          </div>
           <div className="pin__meta">
             <span>{current.date || '—'}</span>
             <span>{current.hero_change_count} perubahan hero</span>
@@ -71,14 +81,11 @@ export function PatchesPage({ archive, archiveStatus, archiveError, reloadArchiv
       <div className="toolbar toolbar--flat">
         <div className="toolbar__row">
           <div className="toolbar__search">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" strokeLinecap="round" />
-            </svg>
+            <Icon name="search" size={14} />
             <input
               type="search"
               value={query}
-              placeholder="Cari versi patch…"
+              placeholder="Cari versi patch atau tarikh…"
               aria-label="Cari versi patch"
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -109,7 +116,7 @@ export function PatchesPage({ archive, archiveStatus, archiveError, reloadArchiv
                       <span className="tbl__version">{patch.version}</span>
                     </Link>
                   </td>
-                  <td className="muted">{patch.date || '—'}</td>
+                  <td className="mono muted">{patch.date || '—'}</td>
                   <td className="num">{patch.hero_change_count || '—'}</td>
                   <td className="num">{patch.item_change_count || '—'}</td>
                   <td>
@@ -119,7 +126,7 @@ export function PatchesPage({ archive, archiveStatus, archiveError, reloadArchiv
                           <PatchTag key={entry.type} type={entry.type} count={entry.count} />
                         ))}
                         {patch.types.length > 4 ? (
-                          <span className="muted">+{patch.types.length - 4}</span>
+                          <span className="mono muted">+{patch.types.length - 4}</span>
                         ) : null}
                       </span>
                     ) : (

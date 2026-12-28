@@ -2,21 +2,14 @@
  * Compare - /compare
  *
  * Dua mod dalam satu halaman:
- *   A. Hero vs Hero       -> ?a=<slug>&b=<slug>
+ *   A. Hero vs Hero       -> ?a=<slug>&b=<slug> (Cyan vs Gold matrix)
  *   B. Patch Time-Machine -> ?hero=<slug>&from=<versi>&to=<versi>
- *
- * Semua keadaan duduk dalam URL, jadi setiap paparan boleh dikongsi dan
- * butang "kembali" berfungsi seperti biasa. Mod dikesan daripada parameter
- * yang hadir (lihat `detectMode`), atau dipaksa dengan ?mode=hero|patch.
- *
- * Logik tulen (delta win rate, hubungan counter, julat patch) tinggal di
- * `lib/compare.ts`; halaman ini hanya memuat data dan memaparkannya.
  */
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ShareCard } from '../components/ShareCard';
-import { Delta, EmptyState, ErrorState, PatchTag, Portrait, TierBadge } from '../components/ui';
+import { ChangeValue, Delta, EmptyState, ErrorState, Icon, PatchTag, Portrait, TierBadge } from '../components/ui';
 import { useAlmanac } from '../data/AlmanacContext';
 import type { ArchiveHeroChange, ArchivePatch } from '../data/archive';
 import {
@@ -48,12 +41,12 @@ export function ComparePage() {
   return (
     <div className="page">
       <header className="pagehead">
-        <h1 className="pagehead__title">Bandingkan Hero</h1>
-        <p className="pagehead__sub">
-          Bandingkan dua hero secara langsung, atau putar semula patch lama untuk
-          melihat bagaimana imbangan seorang hero berubah. Keadaan duduk dalam
-          URL, jadi pautan ini boleh dihantar terus kepada rakan.
-        </p>
+        <div className="pagehead__text">
+          <h1 className="pagehead__title">Bandingkan Hero</h1>
+          <p className="pagehead__sub">
+            Kontras langsung dua hero (Hero A vs Hero B), atau putar semula garis masa perubahan patch seorang hero.
+          </p>
+        </div>
         <div className="pagehead__actions">
           <ShareCard
             cardUrl="/compare/og"
@@ -71,8 +64,6 @@ export function ComparePage() {
   );
 }
 
-// --------------------------------------------------------------- kawalan mod
-
 function ModeSwitch({
   mode,
   onChange,
@@ -81,11 +72,11 @@ function ModeSwitch({
   onChange: (mode: CompareMode) => void;
 }) {
   return (
-    <div className="bento bento--pad">
-      <div className="pillrow">
+    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line bg-surface px-3 py-2.5">
+      <div className="toggle" role="group" aria-label="Mod perbandingan">
         <button
           type="button"
-          className={`pillchip ${mode === 'hero' ? 'pillchip--on' : ''}`}
+          className={`toggle__btn${mode === 'hero' ? ' toggle__btn--on' : ''}`}
           aria-pressed={mode === 'hero'}
           onClick={() => onChange('hero')}
         >
@@ -93,14 +84,14 @@ function ModeSwitch({
         </button>
         <button
           type="button"
-          className={`pillchip ${mode === 'patch' ? 'pillchip--on' : ''}`}
+          className={`toggle__btn${mode === 'patch' ? ' toggle__btn--on' : ''}`}
           aria-pressed={mode === 'patch'}
           onClick={() => onChange('patch')}
         >
           Patch Time-Machine
         </button>
       </div>
-      <p className="statcell__hint m-0">
+      <p className="m-0 text-xs text-muted">
         {mode === 'hero'
           ? 'Kadar langsung, tier, role, lane dan hubungan counter dua hero.'
           : 'Senarai perubahan imbangan seorang hero antara dua versi patch.'}
@@ -108,8 +99,6 @@ function ModeSwitch({
     </div>
   );
 }
-
-// --------------------------------------------------------------- pilih hero
 
 function HeroPicker({
   label,
@@ -134,28 +123,37 @@ function HeroPicker({
             hero.name.toLowerCase().includes(needle) || hero.id.toLowerCase().includes(needle)
         )
       : heroes;
-    // Hero yang sedang dipilih diletak di hadapan - tanpa itu ia boleh
-    // tersembunyi dalam bar pill yang boleh digulir.
     const selected = filtered.find((hero) => hero.id === value);
     const rest = filtered.filter((hero) => hero.id !== value);
     return (selected ? [selected, ...rest] : rest).slice(0, 48);
   }, [heroes, needle, value]);
 
+  const accent = tone === 'gold' ? '#F5C518' : '#00E5FF';
+
   return (
-    <section className="bento bento--wide bento--pad" aria-label={label}>
+    <section
+      className="bento bento--wide bento--pad"
+      style={{ borderTopWidth: 2, borderTopColor: accent }}
+      aria-label={label}
+    >
       <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="statcell__label">{label}</span>
+        <span className="statcell__label" style={{ color: accent }}>
+          {label}
+        </span>
         <span className="statcell__hint">{heroes.length} hero</span>
       </div>
 
-      <input
-        type="search"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Cari hero…"
-        aria-label={`Cari hero untuk ${label}`}
-        className="min-h-11 w-full rounded-sm border border-line bg-surface px-3 py-2 text-sm text-ink"
-      />
+      <div className="toolbar__search">
+        <Icon name="search" size={14} />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Cari hero…"
+          aria-label={`Cari hero untuk ${label}`}
+          className="w-full"
+        />
+      </div>
 
       <div className="pillrow mt-2">
         {matches.map((hero) => {
@@ -184,19 +182,27 @@ function HeroPicker({
   );
 }
 
-// ------------------------------------------------------------------ kad hero
-
 function HeroHeadCard({
   hero,
   side,
+  tone,
 }: {
   hero: SlimHero | null;
   side: string;
+  tone: 'live' | 'gold';
 }) {
+  const accent = tone === 'gold' ? '#F5C518' : '#00E5FF';
+
   if (!hero) {
     return (
-      <section className="bento bento--wide bento--pad" aria-label={`Hero ${side}`}>
-        <span className="statcell__label">{side}</span>
+      <section
+        className="bento bento--wide bento--pad"
+        style={{ borderLeftWidth: 3, borderLeftColor: accent }}
+        aria-label={`Hero ${side}`}
+      >
+        <span className="statcell__label" style={{ color: accent }}>
+          {side}
+        </span>
         <p className="statcell__value m-0">—</p>
         <p className="statcell__hint m-0">Belum dipilih</p>
       </section>
@@ -210,18 +216,24 @@ function HeroHeadCard({
       : '—';
 
   return (
-    <section className="bento bento--wide bento--pad" aria-label={`Hero ${side}`}>
+    <section
+      className="bento bento--wide bento--pad"
+      style={{ borderLeftWidth: 3, borderLeftColor: accent }}
+      aria-label={`Hero ${side}`}
+    >
       <div className="flex items-center gap-3">
         <Portrait
           name={hero.name}
           iconUrl={hero.icon_url}
           portraitUrl={hero.portrait_url}
           roles={hero.roles}
-          size={44}
+          size={46}
         />
         <div className="min-w-0">
-          <span className="statcell__label block">{side}</span>
-          <Link to={`/heroes/${encodeURIComponent(hero.id)}`} className="cmp__value block truncate">
+          <span className="statcell__label block" style={{ color: accent }}>
+            {side}
+          </span>
+          <Link to={`/heroes/${encodeURIComponent(hero.id)}`} className="cmp__value block truncate text-base">
             {hero.name}
           </Link>
         </div>
@@ -233,19 +245,6 @@ function HeroHeadCard({
     </section>
   );
 }
-
-// ------------------------------------------------------------------ baris cmp
-
-function CompareCell({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="cmp__row">
-      <span className="cmp__label">{label}</span>
-      <span className="cmp__value">{value}</span>
-    </div>
-  );
-}
-
-// ------------------------------------------------------------------- counter
 
 function CounterPanel({
   relationship,
@@ -264,15 +263,19 @@ function CounterPanel({
 }) {
   const winner = relationship ? (relationship.side === 'a' ? nameA : nameB) : nameA;
   const loser = relationship ? (relationship.side === 'a' ? nameB : nameA) : nameB;
+  const winnerColor = relationship?.side === 'a' ? '#00E5FF' : '#F5C518';
   const reverseWinner = relationship ? (relationship.side === 'a' ? nameB : nameA) : nameB;
   const reverseLoser = relationship ? (relationship.side === 'a' ? nameA : nameB) : nameA;
 
   return (
     <section className="bento bento--pad" aria-label="Hubungan counter">
-      <span className="statcell__label">Hubungan counter</span>
+      <div className="panel__head">
+        <h2 className="panel__title">Hubungan Counter</h2>
+        <span className="panel__hint">matriks head-to-head</span>
+      </div>
 
       {status === 'loading' ? (
-        <div className="skel skel--line mt-2" />
+        <div className="skel skel--line" />
       ) : status === 'error' ? (
         <ErrorState
           title="Data unavailable"
@@ -280,26 +283,30 @@ function CounterPanel({
           onRetry={onRetry}
         />
       ) : !relationship ? (
-        <p className="statcell__hint mt-2 mb-0">
+        <p className="m-0 text-xs text-muted">
           Tiada hubungan counter direkodkan antara {nameA} dan {nameB} dalam dataset ini.
         </p>
       ) : (
-        <div className="mt-2">
-          <p className="m-0 text-sm">
-            <span className="cmp__value">{winner}</span> countering{' '}
-            <span className="cmp__value">{loser}</span>
-          </p>
-          <p className="statcell__hint mt-1 mb-0">
-            Kekuatan {formatScore(relationship.strength)} · Kelebihan{' '}
-            {formatAdvantage(relationship.advantage)}
-            {relationship.source ? ` · Sumber: ${relationship.source}` : ''}
-          </p>
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-baseline gap-2 rounded-sm border border-line bg-bg px-3 py-2">
+            <span className="font-mono text-sm font-bold" style={{ color: winnerColor }}>
+              {winner}
+            </span>
+            <span className="text-xs text-muted">countering</span>
+            <span className="font-mono text-sm font-bold text-ink">{loser}</span>
+            <span className="ml-auto font-mono text-xs text-silver-dim">
+              Kekuatan {formatScore(relationship.strength)} · Kelebihan {formatAdvantage(relationship.advantage)}
+            </span>
+          </div>
+
+          {relationship.source ? (
+            <p className="statcell__hint m-0">Sumber: {relationship.source}</p>
+          ) : null}
 
           {relationship.reverse ? (
-            <p className="statcell__hint mt-1 mb-0">
-              Sebaliknya: <span className="cmp__value">{reverseWinner}</span> countering{' '}
-              <span className="cmp__value">{reverseLoser}</span> · Kekuatan{' '}
-              {formatScore(relationship.reverse.strength)} · Kelebihan{' '}
+            <p className="statcell__hint m-0">
+              Sebaliknya: <strong className="text-ink">{reverseWinner}</strong> countering{' '}
+              {reverseLoser} · Kekuatan {formatScore(relationship.reverse.strength)} · Kelebihan{' '}
               {formatAdvantage(relationship.reverse.advantage)}
             </p>
           ) : null}
@@ -326,24 +333,31 @@ function formatAdvantage(value: number | null): string {
   })} poin`;
 }
 
-// --------------------------------------------------------- perubahan terkini
-
 function LatestChangeCard({
   label,
   change,
   status,
   error,
   onRetry,
+  tone,
 }: {
   label: string;
   change: ArchiveHeroChange | null;
   status: LoadStatus;
   error: string | null;
   onRetry: () => void;
+  tone: 'live' | 'gold';
 }) {
+  const accent = tone === 'gold' ? '#F5C518' : '#00E5FF';
   return (
-    <section className="bento bento--wide bento--pad" aria-label={`Perubahan terbaru ${label}`}>
-      <span className="statcell__label">Perubahan terbaru · {label}</span>
+    <section
+      className="bento bento--wide bento--pad"
+      style={{ borderTopWidth: 2, borderTopColor: accent }}
+      aria-label={`Perubahan terbaru ${label}`}
+    >
+      <span className="statcell__label" style={{ color: accent }}>
+        Perubahan terbaru · {label}
+      </span>
 
       {status === 'loading' ? (
         <div className="skel skel--line mt-2" />
@@ -358,28 +372,41 @@ function LatestChangeCard({
           Tiada perubahan balance direkodkan untuk hero ini dalam arkib.
         </p>
       ) : (
-        <div className="mt-2">
+        <div className="mt-2 flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <PatchTag type={change.change_type} />
             {change.version ? (
-              <Link to={`/patches/${encodeURIComponent(change.version)}`} className="cmp__value">
+              <Link to={`/patches/${encodeURIComponent(change.version)}`} className="tbl__version">
                 {change.version}
               </Link>
             ) : (
               <span className="cmp__value">Tanpa versi</span>
             )}
-            <span className="statcell__hint">{change.date}</span>
+            <span className="statcell__hint mono">{change.date}</span>
           </div>
-          <p className="statcell__hint mt-2 mb-0" title={change.detail}>
+          <p className="m-0 text-xs text-body" title={change.detail}>
             {truncateDetail(change.detail)}
           </p>
+          {change.old_value || change.new_value ? (
+            <ChangeValue
+              type={change.change_type}
+              oldValue={change.old_value}
+              newValue={change.new_value}
+            />
+          ) : null}
         </div>
       )}
     </section>
   );
 }
 
-// ------------------------------------------------------------------ spatial
+interface MatrixRow {
+  label: string;
+  renderA: ReactNode;
+  renderB: ReactNode;
+  numA?: number | null;
+  numB?: number | null;
+}
 
 export function CompareWorkspace() {
   const {
@@ -399,8 +426,6 @@ export function CompareWorkspace() {
   const [toParam, writeTo] = useQueryParam('to', '');
   const [, writeMode] = useQueryParam('mode', '');
 
-  // Mod dikesan daripada parameter URL - `mode` menang jika sah, jika tidak
-  // parameter yang hadir yang menentukan mod.
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const mode = useMemo<CompareMode>(
     () =>
@@ -415,7 +440,6 @@ export function CompareWorkspace() {
     [params]
   );
 
-  // Matriks counter - dimuat sekali, murah (hanya edge).
   const [edges, setEdges] = useState<CounterEdge[]>([]);
   const [countersStatus, setCountersStatus] = useState<LoadStatus>('loading');
   const [countersError, setCountersError] = useState<string | null>(null);
@@ -465,7 +489,6 @@ export function CompareWorkspace() {
   const heroB = heroesById.get(bParam.trim().toLowerCase()) ?? null;
   const heroTimeline = heroesById.get(heroParam.trim().toLowerCase()) ?? null;
 
-  // Versi patch sebenar daripada arkib, terbaharu dahulu.
   const patches = useMemo<ArchivePatch[]>(() => archive?.core.patches ?? [], [archive]);
   const versions = useMemo(
     () => sortVersionsDesc(patches.map((patch) => patch.version)),
@@ -477,8 +500,6 @@ export function CompareWorkspace() {
     return map;
   }, [patches]);
 
-  // Versi daripada URL yang tiada dalam arkib (contoh pautan lama) tetap
-  // dipaparkan sebagai pilihan - pengguna nampak apa yang sedang digunakan.
   const fromOptions = useMemo(
     () => (fromParam && !versions.includes(fromParam) ? [fromParam, ...versions] : versions),
     [versions, fromParam]
@@ -488,8 +509,6 @@ export function CompareWorkspace() {
     [versions, toParam]
   );
 
-  // Mod patch perlu dua versi - jika URL tidak menunjukkan, isi dengan
-  // dua patch terkini supaya panel terus berguna.
   useEffect(() => {
     if (mode !== 'patch') return;
     if (fromParam || toParam) return;
@@ -503,7 +522,6 @@ export function CompareWorkspace() {
     writeMode(next);
   };
 
-  // ------------------------------------------------------------- mod A data
   const relationship = useMemo(
     () => (heroA && heroB ? counterBetween(edges, heroA.id, heroB.id) : null),
     [edges, heroA, heroB]
@@ -523,7 +541,6 @@ export function CompareWorkspace() {
     [archive, heroB]
   );
 
-  // ------------------------------------------------------------- mod B data
   const windowChanges = useMemo(() => {
     if (!archive || !heroTimeline) return [];
     return changesBetween(heroChangeList(archive, heroTimeline.name), fromParam, toParam);
@@ -541,16 +558,56 @@ export function CompareWorkspace() {
     );
   }
 
-  const metricRows: { label: string; value: (hero: SlimHero) => ReactNode }[] = [
-    { label: 'Win rate', value: (hero) => formatPercent(hero.win_rate) },
-    { label: 'Pick rate', value: (hero) => formatPercent(hero.pick_rate) },
-    { label: 'Ban rate', value: (hero) => formatPercent(hero.ban_rate) },
-    { label: 'Tier', value: (hero) => hero.tier ?? '—' },
-    { label: 'Role', value: (hero) => (hero.roles.length > 0 ? hero.roles.join(', ') : '—') },
-    { label: 'Lane', value: (hero) => (hero.lanes.length > 0 ? hero.lanes.join(', ') : '—') },
-    { label: 'Jenis damage', value: (hero) => hero.damage_type ?? '—' },
-    { label: 'Tahun keluaran', value: (hero) => hero.release_year ?? '—' },
-  ];
+  const matrixRows: MatrixRow[] = heroA && heroB
+    ? [
+        {
+          label: 'Win rate',
+          renderA: formatPercent(heroA.win_rate),
+          renderB: formatPercent(heroB.win_rate),
+          numA: heroA.win_rate,
+          numB: heroB.win_rate,
+        },
+        {
+          label: 'Pick rate',
+          renderA: formatPercent(heroA.pick_rate),
+          renderB: formatPercent(heroB.pick_rate),
+          numA: heroA.pick_rate,
+          numB: heroB.pick_rate,
+        },
+        {
+          label: 'Ban rate',
+          renderA: formatPercent(heroA.ban_rate),
+          renderB: formatPercent(heroB.ban_rate),
+          numA: heroA.ban_rate,
+          numB: heroB.ban_rate,
+        },
+        {
+          label: 'Tier',
+          renderA: <TierBadge tier={heroA.tier} />,
+          renderB: <TierBadge tier={heroB.tier} />,
+        },
+        {
+          label: 'Role',
+          renderA: heroA.roles.join(', ') || '—',
+          renderB: heroB.roles.join(', ') || '—',
+        },
+        {
+          label: 'Lane',
+          renderA: heroA.lanes.join(', ') || '—',
+          renderB: heroB.lanes.join(', ') || '—',
+        },
+        {
+          label: 'Damage',
+          renderA: heroA.damage_type ?? '—',
+          renderB: heroB.damage_type ?? '—',
+        },
+        {
+          label: 'Rilis',
+          renderA: heroA.release_year ?? '—',
+          renderB: heroB.release_year ?? '—',
+        },
+      ]
+    : [];
 
   return (
     <>
@@ -575,40 +632,76 @@ export function CompareWorkspace() {
           </div>
 
           <div className="bentogrid">
-            <HeroHeadCard hero={heroA} side="Hero A" />
-            <HeroHeadCard hero={heroB} side="Hero B" />
+            <HeroHeadCard hero={heroA} side="Hero A" tone="live" />
+            <HeroHeadCard hero={heroB} side="Hero B" tone="gold" />
           </div>
 
           {!heroA || !heroB ? (
             <div className="bento bento--pad">
               <EmptyState
                 title="Pilih dua hero untuk bermula"
-                detail="Gunakan kotak carian di atas - kemudian kadar langsung, tier dan hubungan counter akan dipaparkan bersebelahan."
+                detail="Gunakan kotak carian di atas — kadar langsung, tier, dan hubungan counter akan dipaparkan dalam matriks perbandingan."
               />
             </div>
           ) : (
             <div className="bento bento--pad">
-              <div className="cmp">
-                <div>
-                  <CompareCell label="Hero A" value={heroA.name} />
-                  {metricRows.map((row) => (
-                    <CompareCell key={row.label} label={row.label} value={row.value(heroA)} />
-                  ))}
+              <div className="cmp-matrix">
+                <div className="cmp-matrix__head">
+                  <span className="cmp-matrix__side-a">{heroA.name}</span>
+                  <span className="cmp-matrix__mid-head">Metrik</span>
+                  <span className="cmp-matrix__side-b">{heroB.name}</span>
                 </div>
-                <div>
-                  <CompareCell label="Hero B" value={heroB.name} />
-                  {metricRows.map((row) => (
-                    <CompareCell key={row.label} label={row.label} value={row.value(heroB)} />
-                  ))}
-                </div>
+
+                {matrixRows.map((row) => {
+                  const hasNums =
+                    typeof row.numA === 'number' &&
+                    typeof row.numB === 'number' &&
+                    Number.isFinite(row.numA) &&
+                    Number.isFinite(row.numB);
+                  const max = hasNums ? Math.max(row.numA!, row.numB!, 0.01) : 1;
+                  const aWins = hasNums && row.numA! > row.numB!;
+                  const bWins = hasNums && row.numB! > row.numA!;
+                  return (
+                    <div className="cmp-matrix__row" key={row.label}>
+                      <div className={`cmp-matrix__val-a${aWins ? ' cmp-matrix__val--win-a' : ''}`}>
+                        {row.renderA}
+                      </div>
+                      <div className="cmp-matrix__center">
+                        <span className="cmp-matrix__label">{row.label}</span>
+                        {hasNums ? (
+                          <div className="cmp-matrix__bars" aria-hidden="true">
+                            <span className="cmp-matrix__bar-l">
+                              <span
+                                className="cmp-matrix__fill-a"
+                                style={{ width: `${(Math.max(0, row.numA!) / max) * 100}%` }}
+                              />
+                            </span>
+                            <span className="cmp-matrix__bar-r">
+                              <span
+                                className="cmp-matrix__fill-b"
+                                style={{ width: `${(Math.max(0, row.numB!) / max) * 100}%` }}
+                              />
+                            </span>
+                          </div>
+                        ) : null}
+                      </div>
+                      <div className={`cmp-matrix__val-b${bWins ? ' cmp-matrix__val--win-b' : ''}`}>
+                        {row.renderB}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
 
               <div className="statcell mt-3">
-                <span className="statcell__label">Selisih win rate (A − B)</span>
+                <span className="statcell__label">Selisih win rate ({heroA.name} − {heroB.name})</span>
                 <span className="statcell__value">
                   <Delta value={wrDelta} suffix=" poin" />
                 </span>
-                <span className="statcell__hint">Positif bermakna A lebih tinggi daripada B.</span>
+                <span className="statcell__hint">
+                  Positif bermakna <strong className="text-live">{heroA.name}</strong> lebih tinggi daripada{' '}
+                  <strong className="text-archive">{heroB.name}</strong>.
+                </span>
               </div>
             </div>
           )}
@@ -629,6 +722,7 @@ export function CompareWorkspace() {
               status={archiveStatus}
               error={archiveError}
               onRetry={reloadArchive}
+              tone="live"
             />
             <LatestChangeCard
               label={heroB?.name ?? 'Hero B'}
@@ -636,6 +730,7 @@ export function CompareWorkspace() {
               status={archiveStatus}
               error={archiveError}
               onRetry={reloadArchive}
+              tone="gold"
             />
           </div>
         </>
@@ -656,7 +751,7 @@ export function CompareWorkspace() {
                   <select
                     value={fromParam}
                     onChange={(event) => writeFrom(event.target.value)}
-                    className="mt-1 min-h-11 w-full rounded-sm border border-line bg-surface px-3 py-2 text-sm text-ink"
+                    className="mt-1 w-full"
                   >
                     <option value="">Pilih versi…</option>
                     {fromOptions.map((version) => (
@@ -675,7 +770,7 @@ export function CompareWorkspace() {
                   <select
                     value={toParam}
                     onChange={(event) => writeTo(event.target.value)}
-                    className="mt-1 min-h-11 w-full rounded-sm border border-line bg-surface px-3 py-2 text-sm text-ink"
+                    className="mt-1 w-full"
                   >
                     <option value="">Pilih versi…</option>
                     {toOptions.map((version) => (
@@ -725,11 +820,11 @@ export function CompareWorkspace() {
               </div>
 
               <section className="bento bento--pad" aria-label="Senarai perubahan">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="statcell__label">
+                <div className="panel__head">
+                  <h2 className="panel__title">
                     {heroTimeline.name} · {fromParam} → {toParam}
-                  </span>
-                  <span className="statcell__hint">{summary.total} perubahan balance</span>
+                  </h2>
+                  <span className="panel__hint">{summary.total} perubahan</span>
                 </div>
 
                 {windowChanges.length === 0 ? (
@@ -738,22 +833,23 @@ export function CompareWorkspace() {
                     detail={`${heroTimeline.name} tiada direkodkan berubah antara ${fromParam} dan ${toParam}.`}
                   />
                 ) : (
-                  <ul className="m-0 mt-2 list-none p-0">
+                  <ul className="m-0 list-none p-0">
                     {windowChanges.map((change, index) => (
                       <li className="cmp__row" key={`${change.version}-${change.change_type}-${index}`}>
-                        <span className="min-w-0">
-                          <span className="cmp__label block">
-                            {change.version || 'Tanpa versi'} · {change.date}
-                          </span>
-                          <span className="cmp__value block text-xs font-normal">
-                            {change.detail}
-                          </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="tbl__version">{change.version || 'Tanpa versi'}</span>
+                            <span className="statcell__hint mono">{change.date}</span>
+                          </div>
+                          <p className="mt-1 mb-1 text-xs text-body">{change.detail}</p>
                           {change.old_value || change.new_value ? (
-                            <span className="statcell__hint block">
-                              {change.old_value || '—'} → {change.new_value || '—'}
-                            </span>
+                            <ChangeValue
+                              type={change.change_type}
+                              oldValue={change.old_value}
+                              newValue={change.new_value}
+                            />
                           ) : null}
-                        </span>
+                        </div>
                         <PatchTag type={change.change_type} />
                       </li>
                     ))}

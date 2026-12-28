@@ -1,23 +1,15 @@
 /**
  * Build & Loadout Calculator - /builder
  *
- * Enam slot item, satu battle spell, satu set emblem. Semua keadaan
- * duduk dalam query string, jadi satu pautan sudah cukup untuk
- * menghantar build kepada rakan.
- *
- * Data datang dari tiga sumber:
- *   - Indeks hero (live API) - senarai hero untuk pemilih.
- *   - Arkib item - kategori bertingkat, harga gold, laluan build.
- *   - Dataset item + jadual rujukan arkib - bonus stat, passive, spell, emblem.
- *
- * Logik semua ada dalam `../lib/build` (tulen, boleh diuji); halaman ini
- * hanya memuat data, menggabungkan katalog, dan menulis ke URL.
+ * Enam slot item, satu battle spell, satu set emblem.
+ * Lengkap dengan bar statistik gabungan, penunjuk visual had 40% CDR,
+ * dan amaran pasif unik (ikon SVG bersih tanpa emoji).
  */
 import { useEffect, useMemo, useState } from 'react';
 
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ShareCard } from '../components/ShareCard';
-import { EmptyState, ErrorState, Portrait } from '../components/ui';
+import { EmptyState, ErrorState, Icon, Portrait, TierBadge } from '../components/ui';
 import { useAlmanac } from '../data/AlmanacContext';
 import { archiveApi, type ArchiveReference } from '../data/archive';
 import { datasetApi, type DatasetItem } from '../data/dataset';
@@ -43,10 +35,31 @@ import {
 import { formatNumber } from '../lib/format';
 import { currentPath, currentUrl, navigate, useSearch } from '../router';
 
-/** Bilangan slot item dalam satu build. */
 const MAX_SLOTS = 6;
 
-/** Option battle spell daripada jadual rujukan arkib. */
+/** Julat rujukan maksimum untuk bar statistik gabungan. */
+const STAT_MAX: Partial<Record<BuildStatKey, number>> = {
+  hp: 3500,
+  mana: 1500,
+  physicalAttack: 350,
+  magicAttack: 450,
+  adaptiveAttack: 250,
+  physicalDefense: 220,
+  magicDefense: 180,
+  hybridDefense: 120,
+  attackSpeed: 120,
+  movementSpeed: 80,
+  cooldownReduction: 40,
+  hpRegen: 60,
+  manaRegen: 30,
+  lifesteal: 60,
+  spellVamp: 50,
+  physicalPenetration: 80,
+  magicPenetration: 80,
+  critChance: 100,
+  critDamage: 100,
+};
+
 interface SpellOption {
   slug: string;
   name: string;
@@ -54,7 +67,6 @@ interface SpellOption {
   effect: string;
 }
 
-/** Option set emblem daripada jadual rujukan arkib. */
 interface EmblemOption {
   slug: string;
   name: string;
@@ -62,14 +74,6 @@ interface EmblemOption {
   notes: string;
 }
 
-/**
- * Tulis satu parameter query tanpa menukar `~` kepada `%7E`.
- *
- * `URLSearchParams.toString()` akan percent-encode `~`, jadi pemisah
- * senarai item hilang dari URL yang dibaca manusia. Fungsi ini
- * menggantinya semula supaya pautan kelihatan seperti
- * `/builder?hero=alucard&items=war-axe~blade-of-despair~boots`.
- */
 function writeQueryParam(name: string, value: string | null): void {
   const params = new URLSearchParams(window.location.search);
   if (value === null || value === '') params.delete(name);
@@ -79,7 +83,6 @@ function writeQueryParam(name: string, value: string | null): void {
   navigate(`${currentPath()}${query ? `?${query}` : ''}`, { replace: true });
 }
 
-/** Format nilai stat untuk sel statistik. */
 function formatStatValue(key: BuildStatKey, value: number): string {
   if (!value) return '—';
   if (PERCENT_STATS.has(key)) {
@@ -88,7 +91,6 @@ function formatStatValue(key: BuildStatKey, value: number): string {
   return formatNumber(value);
 }
 
-/** Ikon item - gambar arkib, atau kotak kosong bila tiada ikon. */
 function ItemIcon({ item, size = 34 }: { item: CatalogueItem; size?: number }) {
   if (!item.image) {
     return (
@@ -107,7 +109,7 @@ function ItemIcon({ item, size = 34 }: { item: CatalogueItem; size?: number }) {
       height={size}
       loading="lazy"
       decoding="async"
-      className="shrink-0 rounded-sm object-cover"
+      className="shrink-0 rounded-sm border border-line object-cover"
       style={{ width: size, height: size }}
     />
   );
@@ -117,12 +119,12 @@ export function BuilderPage() {
   return (
     <div className="page">
       <header className="pagehead">
-        <h1 className="pagehead__title">Build Calculator</h1>
-        <p className="pagehead__sub">
-          Enam slot item, satu battle spell, satu set emblem. Keseluruhan
-          build duduk dalam URL - satu pautan sudah cukup untuk dihantar
-          kepada rakan.
-        </p>
+        <div className="pagehead__text">
+          <h1 className="pagehead__title">Build Calculator</h1>
+          <p className="pagehead__sub">
+            Enam slot item, satu battle spell, satu set emblem. Keseluruhan build disimpan dalam URL.
+          </p>
+        </div>
         <div className="pagehead__actions">
           <ShareCard
             cardUrl="/builder/og"
@@ -148,7 +150,6 @@ function BuilderWorkspace() {
   const [reference, setReference] = useState<ArchiveReference | null>(null);
   const [referenceError, setReferenceError] = useState<string | null>(null);
 
-  // Dataset stat item - dimuat sekali, murah (JSON sahaja).
   useEffect(() => {
     let cancelled = false;
     datasetApi
@@ -157,15 +158,13 @@ function BuilderWorkspace() {
         if (!cancelled) setDatasetItems(payload.items ?? []);
       })
       .catch((error: unknown) => {
-        if (cancelled) return;
-        setDatasetError(error instanceof Error ? error.message : String(error));
+        if (!cancelled) setDatasetError(error instanceof Error ? error.message : String(error));
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // Jadual rujukan: battle spell + set emblem.
   useEffect(() => {
     let cancelled = false;
     archiveApi
@@ -174,15 +173,13 @@ function BuilderWorkspace() {
         if (!cancelled) setReference(payload);
       })
       .catch((error: unknown) => {
-        if (cancelled) return;
-        setReferenceError(error instanceof Error ? error.message : String(error));
+        if (!cancelled) setReferenceError(error instanceof Error ? error.message : String(error));
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // Keadaan build dibaca terus daripada URL - URL ialah sumber kebenaran.
   const search = useSearch();
   const params = useMemo(() => new URLSearchParams(search), [search]);
   const heroId = params.get('hero') ?? '';
@@ -251,10 +248,7 @@ function BuilderWorkspace() {
     [selectedEmblem]
   );
 
-  const summary = useMemo(
-    () => buildSummary(selectedItems, emblem),
-    [selectedItems, emblem]
-  );
+  const summary = useMemo(() => buildSummary(selectedItems, emblem), [selectedItems, emblem]);
 
   const setHero = (id: string | null) => writeQueryParam('hero', id);
   const setSpell = (slug: string | null) => writeQueryParam('spell', slug);
@@ -284,22 +278,23 @@ function BuilderWorkspace() {
     navigate(`${currentPath()}${query ? `?${query}` : ''}`, { replace: true });
   };
 
-  const archiveFailed = archiveStatus === 'error';
+  const cdrRaw = summary.cooldownReductionRaw;
+  const cdrEffective = Math.min(cdrRaw, CDR_CAP);
+  const cdrPct = Math.min(100, (cdrEffective / CDR_CAP) * 100);
+  const extraStats = EXTRA_STAT_ORDER.filter((key) => summary.stats[key] !== 0);
 
   return (
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.45fr)_minmax(0,1fr)]">
-      {/* ---------------------------------------------- kiri: hero + slot */}
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
+      {/* Kiri: Hero + 6 Slot Loadout + Spell + Emblem */}
       <div className="order-1 flex flex-col gap-3">
         <section className="bento bento--pad" aria-label="Pilihan hero">
           <div className="panel__head">
             <h2 className="panel__title">Hero</h2>
-            <span className="panel__hint">
-              {selectedHero ? selectedHero.name : 'Belum dipilih'}
-            </span>
+            <span className="panel__hint">{selectedHero ? selectedHero.name : 'Belum dipilih'}</span>
             {selectedHero ? (
               <button
                 type="button"
-                className="panel__action min-h-11 cursor-pointer rounded-sm border border-line bg-surface2 px-3 text-xs font-semibold text-ink"
+                className="btn btn--sm btn--ghost panel__action"
                 onClick={() => setHero(null)}
               >
                 Ganti
@@ -308,25 +303,21 @@ function BuilderWorkspace() {
           </div>
 
           {selectedHero ? (
-            <div className="slot mb-2">
+            <div className="slot slot--selected mb-2">
               <Portrait
                 name={selectedHero.name}
                 iconUrl={selectedHero.icon_url}
                 portraitUrl={selectedHero.portrait_url}
                 roles={selectedHero.roles}
-                size={40}
+                size={38}
               />
               <span className="slot__name">
                 {selectedHero.name}
-                <span className="block text-xs font-normal text-muted">
+                <span className="block text-[11px] font-normal text-muted">
                   {selectedHero.roles.join(' · ') || '—'}
                 </span>
               </span>
-              {selectedHero.tier ? (
-                <span className="tier" data-tier={selectedHero.tier}>
-                  {selectedHero.tier}
-                </span>
-              ) : null}
+              <TierBadge tier={selectedHero.tier} />
             </div>
           ) : null}
 
@@ -335,14 +326,14 @@ function BuilderWorkspace() {
 
         <section className="bento bento--pad" aria-label="Slot item">
           <div className="panel__head">
-            <h2 className="panel__title">Loadout</h2>
+            <h2 className="panel__title">Loadout 6 Slot</h2>
             <span className="panel__hint">
-              {selectedItems.length}/{MAX_SLOTS} item
+              {selectedItems.length}/{MAX_SLOTS}
             </span>
             {selectedItems.length > 0 || selectedSpell || selectedEmblem ? (
               <button
                 type="button"
-                className="panel__action min-h-11 cursor-pointer rounded-sm border border-line bg-surface2 px-3 text-xs font-semibold text-muted"
+                className="btn btn--sm btn--ghost panel__action"
                 onClick={clearBuild}
               >
                 Reset
@@ -350,35 +341,35 @@ function BuilderWorkspace() {
             ) : null}
           </div>
 
-          <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
             {Array.from({ length: MAX_SLOTS }, (_, index) => {
               const item = selectedItems[index];
               return (
-                <li key={`slot-${index}`} className="slot">
+                <li key={`slot-${index}`} className={`slot${item ? ' slot--selected' : ''}`}>
                   <span className="slot__idx">{index + 1}</span>
                   {item ? (
                     <>
-                      <ItemIcon item={item} />
+                      <ItemIcon item={item} size={32} />
                       <span className="slot__name">
-                        {item.name}
+                        <span className="block truncate">{item.name}</span>
                         {item.passive ? (
-                          <span className="block text-xs font-normal text-muted">
+                          <span className="block truncate text-[10px] font-normal text-archive">
                             {item.passive.split(':')[0]}
                           </span>
                         ) : null}
                       </span>
-                      <span className="slot__cost">{formatNumber(item.price)}</span>
+                      <span className="slot__cost">{formatNumber(item.price)}g</span>
                       <button
                         type="button"
                         aria-label={`Buang ${item.name}`}
-                        className="min-h-11 min-w-11 cursor-pointer rounded-sm border border-line bg-surface px-2 text-sm font-bold text-muted hover:border-live hover:text-live"
+                        className="slot__remove"
                         onClick={() => removeItem(item.id)}
                       >
-                        ✕
+                        <Icon name="close" size={13} />
                       </button>
                     </>
                   ) : (
-                    <span className="slot__name text-muted">Slot kosong</span>
+                    <span className="slot__name font-normal text-muted">Slot kosong</span>
                   )}
                 </li>
               );
@@ -386,19 +377,21 @@ function BuilderWorkspace() {
           </ul>
 
           {/* Battle spell */}
-          <div className="mt-3">
-            <p className="mb-1 text-xs font-bold text-ink">Battle spell</p>
+          <div className="mt-3 border-t border-line pt-3">
+            <p className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-silver-dim">
+              Battle Spell
+            </p>
             {spells.length === 0 ? (
               <p className="mb-0 text-xs text-muted">Spell belum dimuatkan.</p>
             ) : (
               <>
-                <div className="slot mb-1">
+                <div className="slot mb-1.5">
                   <span className="slot__idx">S</span>
                   <span className="slot__name">
-                    {selectedSpell ? selectedSpell.name : 'Tiada spell'}
+                    {selectedSpell ? selectedSpell.name : <span className="font-normal text-muted">Tiada spell</span>}
                     {selectedSpell ? (
-                      <span className="block text-xs font-normal text-muted">
-                        Cooldown {selectedSpell.cooldown}s · {selectedSpell.effect}
+                      <span className="block text-[10px] font-normal text-muted">
+                        CD {selectedSpell.cooldown}s · {selectedSpell.effect}
                       </span>
                     ) : null}
                   </span>
@@ -406,10 +399,10 @@ function BuilderWorkspace() {
                     <button
                       type="button"
                       aria-label={`Buang spell ${selectedSpell.name}`}
-                      className="min-h-11 min-w-11 cursor-pointer rounded-sm border border-line bg-surface px-2 text-sm font-bold text-muted hover:border-live hover:text-live"
+                      className="slot__remove"
                       onClick={() => setSpell(null)}
                     >
-                      ✕
+                      <Icon name="close" size={13} />
                     </button>
                   ) : null}
                 </div>
@@ -431,18 +424,20 @@ function BuilderWorkspace() {
           </div>
 
           {/* Emblem set */}
-          <div className="mt-3">
-            <p className="mb-1 text-xs font-bold text-ink">Set emblem</p>
+          <div className="mt-3 border-t border-line pt-3">
+            <p className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-silver-dim">
+              Set Emblem
+            </p>
             {emblems.length === 0 ? (
               <p className="mb-0 text-xs text-muted">Emblem belum dimuatkan.</p>
             ) : (
               <>
-                <div className="slot mb-1">
+                <div className="slot mb-1.5">
                   <span className="slot__idx">E</span>
                   <span className="slot__name">
-                    {selectedEmblem ? selectedEmblem.name : 'Tiada emblem'}
+                    {selectedEmblem ? selectedEmblem.name : <span className="font-normal text-muted">Tiada emblem</span>}
                     {selectedEmblem && selectedEmblem.attributes ? (
-                      <span className="block text-xs font-normal text-muted">
+                      <span className="block text-[10px] font-normal text-muted">
                         {selectedEmblem.attributes}
                       </span>
                     ) : null}
@@ -451,10 +446,10 @@ function BuilderWorkspace() {
                     <button
                       type="button"
                       aria-label={`Buang emblem ${selectedEmblem.name}`}
-                      className="min-h-11 min-w-11 cursor-pointer rounded-sm border border-line bg-surface px-2 text-sm font-bold text-muted hover:border-live hover:text-live"
+                      className="slot__remove"
                       onClick={() => setEmblem(null)}
                     >
-                      ✕
+                      <Icon name="close" size={13} />
                     </button>
                   ) : null}
                 </div>
@@ -463,9 +458,7 @@ function BuilderWorkspace() {
                     <button
                       key={option.slug}
                       type="button"
-                      className={`pillchip pillchip--gold${
-                        option.slug === emblemId ? ' pillchip--on' : ''
-                      }`}
+                      className={`pillchip pillchip--gold${option.slug === emblemId ? ' pillchip--on' : ''}`}
                       aria-pressed={option.slug === emblemId}
                       onClick={() => setEmblem(option.slug === emblemId ? null : option.slug)}
                     >
@@ -479,7 +472,7 @@ function BuilderWorkspace() {
         </section>
       </div>
 
-      {/* ------------------------------------------- tengah: katalog item */}
+      {/* Tengah: Katalog Item */}
       <section className="bento bento--pad order-3 lg:order-2" aria-label="Katalog item">
         <div className="panel__head">
           <h2 className="panel__title">Katalog item</h2>
@@ -502,7 +495,7 @@ function BuilderWorkspace() {
           />
         )}
 
-        {archiveFailed ? (
+        {archiveStatus === 'error' ? (
           <ErrorState
             title="Data unavailable"
             detail={archiveError ?? 'Katalog item tidak dapat dimuatkan.'}
@@ -512,113 +505,139 @@ function BuilderWorkspace() {
 
         {datasetError ? (
           <div className="warn mt-2" role="alert">
-            <span aria-hidden="true">⚠</span>
+            <Icon name="warning" size={14} className="warn__icon" />
             <span>
-              Stat bonus item tidak dapat dimuatkan ({datasetError}). Katalog
-              harga dan laluan build masih boleh digunakan.
+              Stat bonus item tidak dapat dimuatkan ({datasetError}). Katalog harga dan laluan build masih boleh digunakan.
             </span>
           </div>
         ) : null}
 
         {referenceError ? (
           <div className="warn mt-2" role="alert">
-            <span aria-hidden="true">⚠</span>
-            <span>
-              Battle spell dan set emblem tidak dapat dimuatkan ({referenceError}).
-            </span>
+            <Icon name="warning" size={14} className="warn__icon" />
+            <span>Battle spell dan set emblem tidak dapat dimuatkan ({referenceError}).</span>
           </div>
         ) : null}
       </section>
 
-      {/* ------------------------------------------- kanan: ringkasan stat */}
+      {/* Kanan: Ringkasan, Meter CDR 40%, Bar Statistik Gabungan & Amaran */}
       <section className="bento bento--pad order-2 lg:order-3" aria-label="Ringkasan build">
         <div className="panel__head">
-          <h2 className="panel__title">Ringkasan</h2>
-          <span className="panel__hint">dikira secara langsung</span>
+          <h2 className="panel__title">Ringkasan Stat</h2>
+          <span className="panel__hint">masa nyata</span>
         </div>
 
         <div className="grid grid-cols-2 gap-2">
           <div className="statcell">
             <span className="statcell__label">Total gold</span>
             <span className="statcell__value" data-tone="gold">
-              {formatNumber(summary.totalGold)}
+              {formatNumber(summary.totalGold)}g
             </span>
             <span className="statcell__hint">
-              {selectedItems.length} item · {summary.components.length} komponen unik
+              {selectedItems.length} item · {summary.components.length} komponen
             </span>
           </div>
           <div className="statcell">
             <span className="statcell__label">Komponen unik</span>
-            <span className="statcell__value">{formatNumber(summary.uniqueGold)}</span>
-            <span className="statcell__hint">
-              {summary.components.length} komponen · fee {formatNumber(summary.combineGold)}
-            </span>
+            <span className="statcell__value">{formatNumber(summary.uniqueGold)}g</span>
+            <span className="statcell__hint">fee {formatNumber(summary.combineGold)}g</span>
           </div>
         </div>
 
+        {/* Penunjuk visual had 40% CDR */}
+        <div className={`cdr-meter${summary.cooldownReductionCapped ? ' cdr-meter--capped' : ''}`}>
+          <div className="cdr-meter__head">
+            <span className="cdr-meter__label">Had Cooldown Reduction</span>
+            <span className="cdr-meter__val">
+              {cdrEffective}% / {CDR_CAP}%
+            </span>
+          </div>
+          <div className="cdr-meter__track" role="progressbar" aria-valuenow={cdrEffective} aria-valuemin={0} aria-valuemax={CDR_CAP}>
+            <div className="cdr-meter__fill" style={{ width: `${cdrPct}%` }} />
+          </div>
+          <div className="cdr-meter__meta">
+            {summary.cooldownReductionCapped
+              ? `CDR capped ${CDR_CAP}% · jumlah mentah ${formatStatValue('cooldownReduction', cdrRaw)}`
+              : `Baki ruang ke had ${Math.max(0, CDR_CAP - cdrEffective)}%`}
+          </div>
+        </div>
+
+        {/* Amaran had CDR & Pasif Unik */}
         {summary.cooldownReductionCapped ? (
           <div className="warn mt-2" role="alert">
-            <span aria-hidden="true">⚠</span>
+            <Icon name="warning" size={14} className="warn__icon" />
             <span>
-              CDR capped {CDR_CAP}% - jumlah CDR build ini{' '}
-              {formatStatValue('cooldownReduction', summary.cooldownReductionRaw)}, tetapi had
-              dalam permainan ialah {CDR_CAP}%.
+              CDR capped {CDR_CAP}% — jumlah CDR build ini{' '}
+              {formatStatValue('cooldownReduction', cdrRaw)}, tetapi had dalam permainan ialah {CDR_CAP}%.
             </span>
           </div>
         ) : null}
 
         {summary.passiveOverlaps.map((overlap) => (
-          <div className="warn mt-2" key={overlap.passive} role="alert">
-            <span aria-hidden="true">⚠</span>
+          <div className="warn warn--critical mt-2" key={overlap.passive} role="alert">
+            <Icon name="warning" size={14} className="warn__icon" />
             <span>
-              Passive unik &quot;{overlap.passive}&quot; dikongsi oleh{' '}
-              {overlap.items.length} item: {overlap.items.join(', ')}. Hanya satu
-              yang akan berkuat kuasa.
+              Passive unik <strong>&quot;{overlap.passive}&quot;</strong> dikongsi oleh{' '}
+              {overlap.items.length} item: {overlap.items.join(', ')}. Hanya satu yang berkuat kuasa.
             </span>
           </div>
         ))}
 
         {summary.sharedComponents.length > 0 ? (
-          <div className="warn mt-2" role="status">
-            <span aria-hidden="true">ℹ</span>
+          <div className="warn warn--info mt-2" role="status">
+            <Icon name="info" size={14} className="warn__icon" />
             <span>
-              Komponen dikongsi antara item:{' '}
-              {summary.sharedComponents.map((component) => component.name).join(', ')}.{' '}
-              Komponen itu dikira sekali sahaja dalam senarai unik
-              ({formatNumber(summary.uniqueGold)} gold), tetapi setiap item tetap
-              dibayar dengan harga penuhnya ({formatNumber(summary.totalGold)} gold
-              jumlah).
+              Komponen dikongsi: {summary.sharedComponents.map((c) => c.name).join(', ')}. Dikira sekali
+              dalam kos unik ({formatNumber(summary.uniqueGold)}g), tetapi harga penuh ialah{' '}
+              {formatNumber(summary.totalGold)}g.
             </span>
           </div>
         ) : null}
 
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {CORE_STAT_ORDER.map((key) => (
-            <div className="statcell" key={key}>
-              <span className="statcell__label">{STAT_LABEL[key]}</span>
-              <span
-                className="statcell__value"
-                data-tone={summary.stats[key] ? 'live' : undefined}
-              >
-                {formatStatValue(key, summary.stats[key])}
-              </span>
-              {key === 'cooldownReduction' && summary.cooldownReductionCapped ? (
-                <span className="statcell__hint">CDR capped {CDR_CAP}%</span>
-              ) : null}
-            </div>
-          ))}
-        </div>
-
-        {EXTRA_STAT_ORDER.some((key) => summary.stats[key] !== 0) ? (
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            {EXTRA_STAT_ORDER.filter((key) => summary.stats[key] !== 0).map((key) => (
-              <div className="statcell" key={key}>
-                <span className="statcell__label">{STAT_LABEL[key]}</span>
-                <span className="statcell__value" data-tone="live">
-                  {formatStatValue(key, summary.stats[key])}
+        {/* Bar statistik gabungan */}
+        <div className="statbars">
+          {CORE_STAT_ORDER.map((key) => {
+            const val = summary.stats[key];
+            const max = STAT_MAX[key] ?? 100;
+            const pct = val > 0 ? Math.max(4, Math.min(100, (val / max) * 100)) : 0;
+            return (
+              <div className="statbar" key={key}>
+                <span className="statbar__label">{STAT_LABEL[key]}</span>
+                <span className="statbar__track">
+                  <span
+                    className={`statbar__fill${key === 'cooldownReduction' && summary.cooldownReductionCapped ? ' statbar__fill--gold' : ''}`}
+                    style={{ width: `${pct}%` }}
+                  />
+                </span>
+                <span className={`statbar__val${val === 0 ? ' statbar__val--zero' : ''}`}>
+                  {formatStatValue(key, val)}
                 </span>
               </div>
-            ))}
+            );
+          })}
+        </div>
+
+        {extraStats.length > 0 ? (
+          <div className="mt-3 border-t border-line pt-2.5">
+            <p className="mb-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+              Stat Tambahan
+            </p>
+            <div className="statbars" style={{ marginTop: 0 }}>
+              {extraStats.map((key) => {
+                const val = summary.stats[key];
+                const max = STAT_MAX[key] ?? 100;
+                const pct = val > 0 ? Math.max(4, Math.min(100, (val / max) * 100)) : 0;
+                return (
+                  <div className="statbar" key={key}>
+                    <span className="statbar__label">{STAT_LABEL[key]}</span>
+                    <span className="statbar__track">
+                      <span className="statbar__fill statbar__fill--gold" style={{ width: `${pct}%` }} />
+                    </span>
+                    <span className="statbar__val">{formatStatValue(key, val)}</span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         ) : null}
 
@@ -628,9 +647,6 @@ function BuilderWorkspace() {
   );
 }
 
-// ------------------------------------------------------------------ komponen
-
-/** Pemilih hero - carian + senarai. */
 function HeroPicker({
   heroes,
   selectedId,
@@ -656,35 +672,36 @@ function HeroPicker({
 
   return (
     <>
-      <input
-        type="search"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Cari hero…"
-        aria-label="Cari hero"
-        className="mb-2 min-h-11 w-full rounded-sm border border-line bg-surface px-3 py-2 text-sm text-ink"
-      />
-      <ul className="m-0 max-h-[240px] list-none overflow-y-auto p-0">
+      <div className="toolbar__search mb-2">
+        <Icon name="search" size={14} />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Cari hero…"
+          aria-label="Cari hero"
+          className="w-full"
+        />
+      </div>
+      <ul className="m-0 flex max-h-[210px] list-none flex-col gap-1 overflow-y-auto p-0">
         {filtered.map((hero) => (
           <li key={hero.id}>
             <button
               type="button"
               aria-pressed={hero.id === selectedId}
               onClick={() => onSelect(hero.id === selectedId ? null : hero.id)}
-              className={`slot w-full cursor-pointer text-left ${
-                hero.id === selectedId ? 'border-live' : ''
-              }`}
+              className={`slot w-full cursor-pointer text-left${hero.id === selectedId ? ' slot--selected' : ''}`}
             >
               <Portrait
                 name={hero.name}
                 iconUrl={hero.icon_url}
                 portraitUrl={hero.portrait_url}
                 roles={hero.roles}
-                size={32}
+                size={28}
               />
               <span className="slot__name">
                 {hero.name}
-                <span className="block text-xs font-normal text-muted">
+                <span className="block text-[10px] font-normal text-muted">
                   {hero.roles.join(' · ') || '—'}
                 </span>
               </span>
@@ -699,23 +716,14 @@ function HeroPicker({
           </li>
         ) : filtered.length === 0 ? (
           <li>
-            <p className="m-0 py-3 text-center text-xs text-muted">
-              Tiada hero sepadan dengan carian.
-            </p>
+            <p className="m-0 py-3 text-center text-xs text-muted">Tiada hero sepadan.</p>
           </li>
         ) : null}
       </ul>
-      {heroes.length > 40 ? (
-        <p className="mt-1 mb-0 text-xs text-muted">
-          Papar 40 hero pertama daripada {heroes.length} - gunakan carian untuk
-          menyempitkan.
-        </p>
-      ) : null}
     </>
   );
 }
 
-/** Katalog item - carian + penapis bucket + senarai. */
 function ItemCatalogue({
   items,
   selectedIds,
@@ -745,16 +753,19 @@ function ItemCatalogue({
 
   return (
     <>
-      <input
-        type="search"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder="Cari item…"
-        aria-label="Cari item"
-        className="mb-2 min-h-11 w-full rounded-sm border border-line bg-surface px-3 py-2 text-sm text-ink"
-      />
+      <div className="toolbar__search mb-2">
+        <Icon name="search" size={14} />
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Cari item…"
+          aria-label="Cari item"
+          className="w-full"
+        />
+      </div>
 
-      <div className="pillrow">
+      <div className="pillrow mb-1.5">
         <button
           type="button"
           className={`pillchip${bucket === 'all' ? ' pillchip--on' : ''}`}
@@ -776,12 +787,11 @@ function ItemCatalogue({
         ))}
       </div>
 
-      <p className="mb-1 mt-0 text-xs text-muted">
-        {filtered.length} item
-        {disabled ? ' - semua 6 slot penuh' : ''}
+      <p className="mb-1.5 mt-0 font-mono text-[11px] text-muted">
+        {filtered.length} item{disabled ? ' · semua 6 slot penuh' : ''}
       </p>
 
-      <ul className="m-0 max-h-[520px] list-none overflow-y-auto p-0">
+      <ul className="m-0 flex max-h-[540px] list-none flex-col gap-1 overflow-y-auto pr-0.5 p-0">
         {filtered.map((item) => {
           const equipped = selectedIds.includes(item.id);
           return (
@@ -791,23 +801,25 @@ function ItemCatalogue({
                 aria-pressed={equipped}
                 disabled={disabled && !equipped}
                 onClick={() => onToggle(item)}
-                className={`slot w-full cursor-pointer text-left disabled:cursor-not-allowed disabled:opacity-40 ${
-                  equipped ? 'border-live' : ''
+                className={`slot w-full cursor-pointer text-left disabled:cursor-not-allowed disabled:opacity-35${
+                  equipped ? ' slot--selected' : ''
                 }`}
                 title={item.passive ?? item.name}
               >
-                <ItemIcon item={item} />
+                <ItemIcon item={item} size={32} />
                 <span className="slot__name">
-                  {item.name}
-                  <span className="block text-xs font-normal text-muted">
+                  <span className="block truncate">{item.name}</span>
+                  <span className="block truncate text-[10px] font-normal text-muted">
                     {item.category}
                     {item.passive ? ` · ${item.passive.split(':')[0]}` : ''}
                   </span>
                 </span>
                 {equipped ? (
-                  <span className="slot__cost">✓</span>
+                  <span className="text-live">
+                    <Icon name="check" size={14} />
+                  </span>
                 ) : (
-                  <span className="slot__cost">{formatNumber(item.price)}</span>
+                  <span className="slot__cost">{formatNumber(item.price)}g</span>
                 )}
               </button>
             </li>
@@ -826,7 +838,6 @@ function ItemCatalogue({
   );
 }
 
-/** Butang salin pautan build - pauta ini sudah mengandungi keseluruhan build. */
 function ShareButton() {
   const [copied, setCopied] = useState(false);
 
@@ -840,13 +851,11 @@ function ShareButton() {
   };
 
   return (
-    <div className="mt-3 flex items-center gap-2">
+    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
       <button type="button" className="sharebtn" onClick={copy}>
         {copied ? 'Pautan disalin' : 'Salin pautan build'}
       </button>
-      <span className="text-xs text-muted">
-        pautan ini membawa hero, item, spell, dan emblem.
-      </span>
+      <span className="text-[11px] text-muted">membawa hero, item, spell &amp; emblem.</span>
     </div>
   );
 }

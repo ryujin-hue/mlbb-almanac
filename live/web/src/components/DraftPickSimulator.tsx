@@ -1,10 +1,11 @@
 /**
  * Draft Pick Simulator 5v5.
  *
- * Tiga lajur pada desktop (Biru | Pool | Merah); pada telefon: kepala
- * pasukan yang melekat atas, grid hero, dan bar "Lock Hero" di bawah.
- *
- * Semua keadaan draf duduk dalam URL, jadi draf boleh dikongsi.
+ * Susunan e-sukan padat:
+ *   - Bar fasa atas dengan 20 penunjuk langkah (Ban 1 -> Pick 1 -> Ban 2 -> Pick 2)
+ *   - Tiga lajur pada desktop (Pasukan Biru | Pool Hero | Pasukan Merah)
+ *   - Pada mudah alih: dua lajur ringkas Biru/Merah di atas supaya 5 pick + 5 ban
+ *     sentiasa jelas kelihatan ketika memilih dari pool
  */
 import { useEffect, useMemo, useState } from 'react';
 
@@ -12,6 +13,7 @@ import { useAlmanac } from '../data/AlmanacContext';
 import { API, fetchJson, type CounterEdge, type CountersResponse } from '../data/client';
 import { useDraftState } from '../data/useDraftState';
 import {
+  DRAFT_STEPS,
   PHASE_LABEL,
   TEAM_LABEL,
   analyzeTeam,
@@ -28,7 +30,7 @@ import {
   type DraftTeam,
   type HeroFilter,
 } from '../lib/draft';
-import { TierBadge } from './ui';
+import { Icon, TierBadge } from './ui';
 
 function toDraftHero(hero: {
   id: string;
@@ -66,113 +68,187 @@ interface TeamColumnProps {
   state: DraftState;
   heroes: Map<string, DraftHero>;
   analysis: ReturnType<typeof analyzeTeam>;
-  counters: readonly CounterEdge[];
-  active: boolean;
+  activeStep: ReturnType<typeof currentStep>;
 }
 
-function TeamColumn({ team, state, heroes, analysis, active }: TeamColumnProps) {
+function TeamColumn({ team, state, heroes, analysis, activeStep }: TeamColumnProps) {
   const picks = state.picks[team].map((id) => heroes.get(id)).filter(Boolean) as DraftHero[];
   const bans = state.bans[team];
+  const active = activeStep?.team === team;
+  const accent = team === 'blue' ? '#00E5FF' : '#FF5C6C';
+  const nextPickIdx = active && activeStep?.kind === 'pick' ? picks.length : -1;
+  const nextBanIdx = active && activeStep?.kind === 'ban' ? bans.length : -1;
 
   return (
     <section
       aria-label={TEAM_LABEL[team]}
-      className={`rounded-md border bg-surface p-3 ${
-        active ? 'border-live' : 'border-line'
-      }`}
+      className="rounded-md border bg-surface p-3"
+      style={{
+        borderColor: active ? accent : '#222C42',
+        borderTopWidth: 2,
+        borderTopColor: accent,
+      }}
     >
-      <header className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="m-0 flex items-center gap-2 text-sm font-bold text-ink">
+      <header className="mb-2.5 flex items-center justify-between gap-2 border-b border-line pb-2">
+        <h3 className="m-0 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-ink">
           <span
             aria-hidden="true"
-            className="inline-block h-3 w-3 rounded-full"
-            style={{ background: team === 'blue' ? '#00E5FF' : '#F87171' }}
+            className="inline-block h-2.5 w-2.5 rounded-xs"
+            style={{ background: accent }}
           />
           {TEAM_LABEL[team]}
         </h3>
-        <span className="font-mono text-xs text-muted">
-          {picks.length}/5 pick · {bans.length}/5 ban
+        <span className="font-mono text-[11px] text-silver-dim">
+          {picks.length}/5 P · {bans.length}/5 B
         </span>
       </header>
 
-      {/* Slot pick - 5 kotak, kosong dipaparkan sebagai "--". */}
-      <ul className="m-0 mb-2 flex list-none flex-col gap-1 p-0">
-        {Array.from({ length: 5 }, (_, index) => {
-          const hero = picks[index];
-          return (
-            <li
-              key={`${team}-pick-${index}`}
-              className="flex min-h-11 items-center gap-2 rounded-sm border border-line bg-surface2 px-2 py-1"
-            >
-              {hero?.portraitUrl ? (
-                <img
-                  src={hero.portraitUrl}
-                  alt=""
-                  width={28}
-                  height={28}
-                  loading="lazy"
-                  decoding="async"
-                  className="h-7 w-7 shrink-0 rounded-sm object-cover"
-                />
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-7 w-7 shrink-0 rounded-sm border border-line"
-                />
-              )}
-              <span className="min-w-0 flex-1 truncate text-xs text-ink">
-                {hero ? hero.name : <span className="text-muted">—</span>}
-              </span>
-              {hero ? <TierBadge tier={hero.tier} /> : null}
-            </li>
-          );
-        })}
-      </ul>
-
-      {/* Slot ban - baris kecil. */}
-      <div className="mb-2 flex flex-wrap gap-1">
-        {Array.from({ length: 5 }, (_, index) => {
-          const banId = bans[index];
-          const hero = banId ? heroes.get(banId) : undefined;
-          return (
-            <span
-              key={`${team}-ban-${index}`}
-              title={hero ? `${hero.name} di-ban` : 'Slot ban kosong'}
-              className="inline-flex min-h-6 items-center rounded-sm border border-line bg-surface2 px-1.5 text-[10px] text-muted"
-            >
-              {hero ? hero.name : '—'}
+      {/* 5 slot pick bernombor */}
+      <div className="mb-2.5">
+        <div className="mb-1 flex items-center justify-between">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+            Picks (5)
+          </span>
+          {active && activeStep?.kind === 'pick' ? (
+            <span className="font-mono text-[10px] font-bold" style={{ color: accent }}>
+              GILIRAN PICK
             </span>
-          );
-        })}
+          ) : null}
+        </div>
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">
+          {Array.from({ length: 5 }, (_, index) => {
+            const hero = picks[index];
+            const isNext = index === nextPickIdx;
+            return (
+              <li
+                key={`${team}-pick-${index}`}
+                className="flex min-h-11 items-center gap-2 rounded-sm border bg-bg px-2 py-1"
+                style={{
+                  borderColor: isNext ? accent : hero ? '#2F3C57' : '#222C42',
+                  borderStyle: isNext && !hero ? 'dashed' : 'solid',
+                }}
+              >
+                <span className="font-mono text-[10px] font-bold text-muted">P{index + 1}</span>
+                {hero?.portraitUrl ? (
+                  <img
+                    src={hero.portraitUrl}
+                    alt=""
+                    width={28}
+                    height={28}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-7 w-7 shrink-0 rounded-sm border border-line object-cover"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-sm border border-line bg-surface2 font-mono text-[10px] text-muted"
+                  >
+                    —
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-xs font-semibold text-ink">
+                    {hero ? hero.name : <span className="font-normal text-muted">Slot kosong</span>}
+                  </div>
+                  {hero ? (
+                    <div className="truncate text-[10px] text-muted">
+                      {hero.roles.slice(0, 2).join(' · ') || '—'}
+                      {hero.damageType ? ` · ${hero.damageType}` : ''}
+                    </div>
+                  ) : null}
+                </div>
+                {hero ? <TierBadge tier={hero.tier} /> : null}
+              </li>
+            );
+          })}
+        </ul>
       </div>
 
-      {/* Amaran heuristik. */}
+      {/* 5 slot ban tersusun */}
+      <div className="mb-2.5">
+        <div className="mb-1 flex items-center justify-between">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-muted">
+            Bans (5)
+          </span>
+          {active && activeStep?.kind === 'ban' ? (
+            <span className="font-mono text-[10px] font-bold text-archive">GILIRAN BAN</span>
+          ) : null}
+        </div>
+        <div className="grid grid-cols-5 gap-1">
+          {Array.from({ length: 5 }, (_, index) => {
+            const banId = bans[index];
+            const hero = banId ? heroes.get(banId) : undefined;
+            const isNext = index === nextBanIdx;
+            return (
+              <div
+                key={`${team}-ban-${index}`}
+                title={hero ? `${hero.name} di-ban` : `Slot ban B${index + 1} kosong`}
+                className={`draft-ban-slot${isNext ? ' draft-ban-slot--active' : ''}`}
+              >
+                <span className="draft-ban-slot__code">B{index + 1}</span>
+                {hero?.portraitUrl ? (
+                  <img
+                    src={hero.portraitUrl}
+                    alt=""
+                    width={22}
+                    height={22}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-5 w-5 rounded-xs object-cover opacity-55 grayscale"
+                  />
+                ) : null}
+                <span className="draft-ban-slot__name">{hero ? hero.name : '—'}</span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Amaran komposisi */}
       {analysis.warnings.length > 0 ? (
-        <ul className="m-0 list-none p-0">
-          {analysis.warnings.map((warning) => (
-            <li
-              key={warning.kind + warning.message}
-              className="mb-1 rounded-sm border border-line px-2 py-1 text-[11px] text-muted"
-              style={{
-                borderColor: warning.severity >= 0.8 ? '#F87171' : '#F5C518',
-              }}
-            >
-              {warning.message}
-            </li>
-          ))}
+        <ul className="m-0 flex list-none flex-col gap-1.5 border-t border-line pt-2 p-0">
+          {analysis.warnings.map((warning) => {
+            const critical = warning.severity >= 0.8;
+            return (
+              <li
+                key={warning.kind + warning.message}
+                className={`warn${critical ? ' warn--critical' : ''}`}
+                style={{ padding: '7px 9px', fontSize: '0.7rem' }}
+              >
+                <Icon name="warning" size={13} className="warn__icon" />
+                <span>{warning.message}</span>
+              </li>
+            );
+          })}
         </ul>
+      ) : picks.length > 0 ? (
+        <div className="mt-2 border-t border-line pt-2 text-[11px] text-rise">
+          Tiada amaran komposisi buat masa ini.
+        </div>
       ) : null}
 
-      {/* Cadangan counter. */}
+      {/* Cadangan counter */}
       {analysis.counterSuggestions.length > 0 ? (
         <div className="mt-2 border-t border-line pt-2">
-          <p className="m-0 mb-1 text-[11px] font-bold text-ink">Counter cadangan</p>
-          <ul className="m-0 list-none p-0">
+          <p className="m-0 mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-silver-dim">
+            Counter cadangan
+          </p>
+          <ul className="m-0 flex list-none flex-col gap-1 p-0">
             {analysis.counterSuggestions.map((suggestion) => (
-              <li key={`${suggestion.with.id}-${suggestion.against.id}`} className="text-[11px] text-muted">
-                <span className="text-ink">{suggestion.with.name}</span> vs{' '}
-                {suggestion.against.name}
-                {suggestion.advantage ? ` (+${suggestion.advantage.toFixed(1)})` : ''}
+              <li
+                key={`${suggestion.with.id}-${suggestion.against.id}`}
+                className="flex items-center justify-between gap-2 text-[11px] text-muted"
+              >
+                <span className="truncate">
+                  <strong className="text-ink">{suggestion.with.name}</strong> vs{' '}
+                  {suggestion.against.name}
+                </span>
+                {suggestion.advantage ? (
+                  <span className="font-mono text-[10px] font-bold text-rise">
+                    +{suggestion.advantage.toFixed(1)}
+                  </span>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -194,7 +270,6 @@ export function DraftPickSimulator() {
   });
   const [searchText, setSearchText] = useState('');
 
-  // Matriks counter - dimuat sekali, murah (hanya edge).
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
@@ -227,6 +302,12 @@ export function DraftPickSimulator() {
   }, [pool, filter, searchText]);
 
   const step = currentStep(state);
+  const usedCount =
+    state.bans.blue.length +
+    state.bans.red.length +
+    state.picks.blue.length +
+    state.picks.red.length;
+
   const bluePicks = state.picks.blue.map((id) => heroesById.get(id)).filter(Boolean) as DraftHero[];
   const redPicks = state.picks.red.map((id) => heroesById.get(id)).filter(Boolean) as DraftHero[];
   const blueAnalysis = analyzeTeam(bluePicks, redPicks, counters);
@@ -265,170 +346,195 @@ export function DraftPickSimulator() {
       type="button"
       aria-pressed={activeValue === value}
       onClick={onToggle}
-      className="min-h-11 cursor-pointer rounded-sm border px-2.5 py-1 text-xs font-semibold"
-      style={{
-        borderColor: activeValue === value ? '#00E5FF' : '#243044',
-        color: activeValue === value ? '#00E5FF' : '#8B9BB4',
-      }}
+      className="chip"
     >
       {label}
     </button>
   );
 
-  const poolGrid = (
-    <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-5">
-      {visiblePool.map((hero) => {
-        const available = isHeroAvailable(state, hero.id);
-        const isSelected = state.selected === hero.id;
-        return (
-          <button
-            key={hero.id}
-            type="button"
-            disabled={!available}
-            onClick={() => select(hero)}
-            className="flex min-h-11 cursor-pointer flex-col items-center gap-0.5 rounded-sm border p-1 text-[10px] disabled:cursor-not-allowed disabled:opacity-35"
-            style={{
-              borderColor: isSelected ? '#00E5FF' : '#243044',
-              background: isSelected ? 'rgba(0,229,255,0.12)' : '#121826',
-            }}
-            title={
-              available
-                ? `${hero.name} · ${hero.roles.join(', ')} · WR ${percent(hero.winRate)}`
-                : `${hero.name} sudah diambil`
-            }
-          >
-            {hero.portraitUrl ? (
-              <img
-                src={hero.portraitUrl}
-                alt=""
-                width={36}
-                height={36}
-                loading="lazy"
-                decoding="async"
-                className="h-9 w-9 rounded-sm object-cover"
-              />
-            ) : (
-              <span
-                aria-hidden="true"
-                className="inline-block h-9 w-9 rounded-sm border border-line bg-surface2"
-              />
-            )}
-            <span className="w-full truncate text-center text-ink">{hero.name}</span>
-          </button>
-        );
-      })}
-      {visiblePool.length === 0 ? (
-        <p className="col-span-full py-6 text-center text-sm text-muted">
-          Tiada hero sepadan dengan penapis.
-        </p>
-      ) : null}
-    </div>
-  );
-
-  const filters = (
-    <div className="flex flex-wrap gap-1.5">
-      {facets.roles.map((role) =>
-        filterButton(role, role, filter.role, () => toggleFilter('role', role))
-      )}
-      {facets.lanes.map((lane) =>
-        filterButton(lane, lane, filter.lane, () => toggleFilter('lane', lane))
-      )}
-      {facets.damageTypes.map((damage) =>
-        filterButton(damage, damage, filter.damageType, () =>
-          toggleFilter('damageType', damage)
-        )
-      )}
-    </div>
-  );
-
   return (
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)]">
-      {/* Biru */}
-      <TeamColumn
-        team="blue"
-        state={state}
-        heroes={heroesById}
-        analysis={blueAnalysis}
-        counters={counters}
-        active={step?.team === 'blue'}
-      />
-
-      {/* Pool */}
-      <section aria-label="Pool hero" className="order-first lg:order-none">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <h3 className="m-0 text-sm font-bold text-ink">Pool hero</h3>
-          <span className="font-mono text-xs text-muted">{visiblePool.length} hero</span>
+    <div className="flex flex-col gap-3">
+      {/* Bar fasa atas + 20 penunjuk langkah */}
+      <div className="draft-phasebar">
+        <div className="flex items-center gap-2">
+          <span
+            className="inline-block h-2.5 w-2.5 rounded-xs"
+            style={{
+              background: !step
+                ? '#3DDC97'
+                : step.team === 'blue'
+                  ? '#00E5FF'
+                  : '#FF5C6C',
+            }}
+            aria-hidden="true"
+          />
+          <span className="font-mono text-xs font-bold text-ink">
+            {step ? `${PHASE_LABEL[step.phase]} · ${TEAM_LABEL[step.team]}` : 'Draf selesai (20/20)'}
+          </span>
         </div>
+        <span className="font-mono text-[11px] text-muted">
+          Langkah {Math.min(usedCount + 1, DRAFT_STEPS.length)} / {DRAFT_STEPS.length}
+        </span>
+        <div className="draft-pips" aria-hidden="true">
+          {DRAFT_STEPS.map((draftStep, index) => {
+            const done = index < usedCount;
+            const cur = index === usedCount;
+            const cls = [
+              'draft-pip',
+              done ? (draftStep.team === 'blue' ? 'draft-pip--blue' : 'draft-pip--red') : '',
+              cur ? 'draft-pip--cur' : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
+            return <span key={index} className={cls} />;
+          })}
+        </div>
+      </div>
 
-        <input
-          type="search"
-          value={searchText}
-          onChange={(event) => setSearchText(event.target.value)}
-          placeholder="Cari hero…"
-          aria-label="Cari hero"
-          className="mb-2 min-h-11 w-full rounded-sm border border-line bg-surface px-3 py-2 text-sm text-ink"
+      {/* Papan draf 3 lajur desktop */}
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)]">
+        <TeamColumn
+          team="blue"
+          state={state}
+          heroes={heroesById}
+          analysis={blueAnalysis}
+          activeStep={step}
         />
 
-        <div className="mb-2">{filters}</div>
-        {poolGrid}
-      </section>
+        {/* Pool Hero */}
+        <section
+          aria-label="Pool hero"
+          className="order-3 rounded-md border border-line bg-surface p-3 lg:order-none"
+        >
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="m-0 font-mono text-xs font-bold uppercase tracking-wider text-ink">
+              Pool Hero
+            </h3>
+            <span className="font-mono text-[11px] text-silver-dim">{visiblePool.length} hero</span>
+          </div>
 
-      {/* Merah */}
-      <TeamColumn
-        team="red"
-        state={state}
-        heroes={heroesById}
-        analysis={redAnalysis}
-        counters={counters}
-        active={step?.team === 'red'}
-      />
+          <div className="toolbar__search mb-2">
+            <Icon name="search" size={14} />
+            <input
+              type="search"
+              value={searchText}
+              onChange={(event) => setSearchText(event.target.value)}
+              placeholder="Cari hero…"
+              aria-label="Cari hero"
+              className="w-full"
+            />
+          </div>
 
-      {/* Bar kawalan - desktop bawah grid, telefon bar melekat bawah. */}
-      <div className="lg:col-span-3">
-        <div className="sticky bottom-0 z-20 -mx-3 mt-1 border-t border-line bg-bg/95 px-3 py-2 backdrop-blur">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="min-h-11 rounded-sm border border-line bg-surface px-3 py-2 text-xs font-semibold text-ink">
-              {step ? (
-                <>
-                  {PHASE_LABEL[step.phase]} · giliran {TEAM_LABEL[step.team]}
-                </>
-              ) : (
-                'Draf selesai'
-              )}
-            </span>
+          <div className="mb-2.5 flex flex-wrap gap-1">
+            {facets.roles.map((role) =>
+              filterButton(role, role, filter.role, () => toggleFilter('role', role))
+            )}
+            {facets.lanes.map((lane) =>
+              filterButton(lane, lane, filter.lane, () => toggleFilter('lane', lane))
+            )}
+            {facets.damageTypes.map((damage) =>
+              filterButton(damage, damage, filter.damageType, () =>
+                toggleFilter('damageType', damage)
+              )
+            )}
+          </div>
 
-            <button
-              type="button"
-              onClick={confirm}
-              disabled={!state.selected}
-              className="min-h-11 min-w-11 cursor-pointer rounded-sm border border-live bg-live/10 px-4 py-2 text-sm font-bold text-live disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Lock Hero
-              {selectedHero ? ` · ${selectedHero.name}` : ''}
-            </button>
-
-            <button
-              type="button"
-              onClick={undo}
-              className="min-h-11 cursor-pointer rounded-sm border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink"
-            >
-              Undo
-            </button>
-
-            <button
-              type="button"
-              onClick={reset}
-              className="min-h-11 cursor-pointer rounded-sm border border-line bg-surface px-4 py-2 text-sm font-semibold text-muted"
-            >
-              Reset Draft
-            </button>
-
-            {selectedHero ? (
-              <span className="text-xs text-muted">
-                {selectedHero.roles.join(' · ') || '—'} · WR {percent(selectedHero.winRate)}
-              </span>
+          <div className="grid max-h-[500px] grid-cols-3 gap-1.5 overflow-y-auto pr-0.5 sm:grid-cols-4 lg:grid-cols-5">
+            {visiblePool.map((hero) => {
+              const available = isHeroAvailable(state, hero.id);
+              const isSelected = state.selected === hero.id;
+              return (
+                <button
+                  key={hero.id}
+                  type="button"
+                  disabled={!available}
+                  onClick={() => select(hero)}
+                  className="flex min-h-14 cursor-pointer flex-col items-center gap-1 rounded-sm border p-1.5 text-[10px] transition-colors disabled:cursor-not-allowed disabled:opacity-30"
+                  style={{
+                    borderColor: isSelected ? '#00E5FF' : '#222C42',
+                    background: isSelected ? 'rgba(0,229,255,0.1)' : '#0E1422',
+                  }}
+                  title={
+                    available
+                      ? `${hero.name} · ${hero.roles.join(', ')} · WR ${percent(hero.winRate)}`
+                      : `${hero.name} sudah diambil`
+                  }
+                >
+                  {hero.portraitUrl ? (
+                    <img
+                      src={hero.portraitUrl}
+                      alt=""
+                      width={34}
+                      height={34}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-8 w-8 rounded-sm border border-line object-cover"
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="inline-block h-8 w-8 rounded-sm border border-line bg-surface2"
+                    />
+                  )}
+                  <span className="w-full truncate text-center font-semibold text-ink">
+                    {hero.name}
+                  </span>
+                </button>
+              );
+            })}
+            {visiblePool.length === 0 ? (
+              <p className="col-span-full py-6 text-center text-xs text-muted">
+                Tiada hero sepadan dengan penapis.
+              </p>
             ) : null}
           </div>
+        </section>
+
+        <TeamColumn
+          team="red"
+          state={state}
+          heroes={heroesById}
+          analysis={redAnalysis}
+          activeStep={step}
+        />
+      </div>
+
+      {/* Bar kawalan bawah */}
+      <div className="sticky bottom-[calc(var(--dock-h)+var(--safe-b))] z-20 rounded-md border border-line-soft bg-bg p-2.5 lg:bottom-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-sm border border-line bg-surface px-2.5 py-1.5 font-mono text-[11px] font-semibold text-ink">
+            {step ? (
+              <>
+                {PHASE_LABEL[step.phase]} · giliran {TEAM_LABEL[step.team]}
+              </>
+            ) : (
+              'Draf selesai'
+            )}
+          </span>
+
+          <button
+            type="button"
+            onClick={confirm}
+            disabled={!state.selected}
+            className="btn btn--primary"
+          >
+            Lock Hero
+            {selectedHero ? ` · ${selectedHero.name}` : ''}
+          </button>
+
+          <button type="button" onClick={undo} className="btn">
+            Undo
+          </button>
+
+          <button type="button" onClick={reset} className="btn btn--ghost">
+            Reset Draft
+          </button>
+
+          {selectedHero ? (
+            <span className="ml-auto font-mono text-[11px] text-silver-dim">
+              {selectedHero.roles.join(' · ') || '—'} · WR {percent(selectedHero.winRate)}
+            </span>
+          ) : null}
         </div>
       </div>
     </div>

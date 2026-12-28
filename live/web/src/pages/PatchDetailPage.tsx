@@ -1,12 +1,13 @@
 /**
  * Detail patch - /patches/:version
  *
- * Tiga seksyen: Hero | Item | System. Semua baris daripada arkib -
- * tiada apa-apa yang ditambah atau diteka.
+ * Tiga seksyen: Hero | Item | System.
+ * Perbandingan nilai lama vs baharu diwarnakan tepat mengikut jenis perubahan
+ * (BUFF hijau, NERF merah, REWORK/ADJUST emas, NEW cyan) tanpa latar silau.
  */
 import { useMemo, useState } from 'react';
 
-import { EmptyState, ErrorState, PatchTag } from '../components/ui';
+import { ChangeValue, EmptyState, ErrorState, PatchTag, normalizePatchType } from '../components/ui';
 import { useAlmanac } from '../data/AlmanacContext';
 import { heroSlug, type ArchiveIndex } from '../data/archive';
 import { Link } from '../router';
@@ -20,6 +21,15 @@ interface Props {
 }
 
 type Section = 'heroes' | 'items' | 'system';
+
+function rowToneClass(rawType: string): string {
+  const kind = normalizePatchType(rawType);
+  if (kind === 'BUFF') return 'tbl__row--buff';
+  if (kind === 'NERF') return 'tbl__row--nerf';
+  if (kind === 'REWORK') return 'tbl__row--rework';
+  if (kind === 'NEW') return 'tbl__row--new';
+  return '';
+}
 
 export function PatchDetailPage({
   version,
@@ -42,6 +52,22 @@ export function PatchDetailPage({
   );
 
   const systems = useMemo(() => archive?.systemsByVersion.get(version) ?? [], [archive, version]);
+
+  const breakdown = useMemo(() => {
+    const list = section === 'items' ? changes.items : changes.heroes;
+    let buffs = 0;
+    let nerfs = 0;
+    let reworks = 0;
+    let adjusts = 0;
+    for (const item of list) {
+      const kind = normalizePatchType(item.change_type);
+      if (kind === 'BUFF') buffs += 1;
+      else if (kind === 'NERF') nerfs += 1;
+      else if (kind === 'REWORK') reworks += 1;
+      else adjusts += 1;
+    }
+    return { buffs, nerfs, reworks, adjusts };
+  }, [changes, section]);
 
   if (archiveStatus === 'loading') {
     return (
@@ -80,7 +106,6 @@ export function PatchDetailPage({
   const heroCount = changes.heroes.length;
   const itemCount = changes.items.length;
 
-  // Artikel patch notes luar yang menyebut versi ini (jika ada).
   const relatedNote =
     patchNotes?.articles.find((article) => article.version === patch.version) ?? null;
 
@@ -96,9 +121,9 @@ export function PatchDetailPage({
           <div className="patchhead__date">{patch.date || '—'}</div>
         </div>
         <div className="patchhead__counts">
-          <span>{heroCount} perubahan hero</span>
-          <span>{itemCount} perubahan item</span>
-          <span>{systems.length} nota sistem</span>
+          <span className="chip chip--tiny">{heroCount} hero</span>
+          <span className="chip chip--tiny">{itemCount} item</span>
+          <span className="chip chip--tiny">{systems.length} sistem</span>
         </div>
       </header>
 
@@ -145,6 +170,15 @@ export function PatchDetailPage({
         </button>
       </div>
 
+      {section !== 'system' && (breakdown.buffs + breakdown.nerfs + breakdown.reworks + breakdown.adjusts) > 0 ? (
+        <div className="typetags" aria-label="Ringkasan jenis perubahan">
+          {breakdown.buffs > 0 ? <PatchTag type="BUFF" count={breakdown.buffs} /> : null}
+          {breakdown.nerfs > 0 ? <PatchTag type="NERF" count={breakdown.nerfs} /> : null}
+          {breakdown.reworks > 0 ? <PatchTag type="REWORK" count={breakdown.reworks} /> : null}
+          {breakdown.adjusts > 0 ? <PatchTag type="ADJUST" count={breakdown.adjusts} /> : null}
+        </div>
+      ) : null}
+
       {section === 'heroes' ? (
         changes.heroes.length === 0 ? (
           <EmptyState title="Tiada perubahan hero" detail="Arkib tidak menyenaraikan hero untuk patch ini." />
@@ -167,7 +201,7 @@ export function PatchDetailPage({
               </thead>
               <tbody>
                 {changes.heroes.map((change, index) => (
-                  <tr key={`${change.hero}-${index}`}>
+                  <tr key={`${change.hero}-${index}`} className={rowToneClass(change.change_type)}>
                     <td>
                       <Link to={`/heroes/${encodeURIComponent(heroSlug(change.hero))}`} className="tbl__patch">
                         {change.hero}
@@ -178,17 +212,11 @@ export function PatchDetailPage({
                     </td>
                     <td className="tbl__summary">{change.detail || '—'}</td>
                     <td className="tbl__change">
-                      {change.old_value ? (
-                        <>
-                          <span className="tbl__old">{change.old_value}</span>
-                          <span className="tbl__arrow" aria-hidden="true">
-                            →
-                          </span>
-                          <span className="tbl__new">{change.new_value}</span>
-                        </>
-                      ) : (
-                        <span className="muted">—</span>
-                      )}
+                      <ChangeValue
+                        type={change.change_type}
+                        oldValue={change.old_value}
+                        newValue={change.new_value}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -220,7 +248,7 @@ export function PatchDetailPage({
               </thead>
               <tbody>
                 {changes.items.map((change, index) => (
-                  <tr key={`${change.item}-${index}`}>
+                  <tr key={`${change.item}-${index}`} className={rowToneClass(change.change_type)}>
                     <td>
                       <Link to="/items" className="tbl__patch">
                         {change.item}
@@ -231,17 +259,11 @@ export function PatchDetailPage({
                     </td>
                     <td className="tbl__summary">{change.detail || '—'}</td>
                     <td className="tbl__change">
-                      {change.old_value ? (
-                        <>
-                          <span className="tbl__old">{change.old_value}</span>
-                          <span className="tbl__arrow" aria-hidden="true">
-                            →
-                          </span>
-                          <span className="tbl__new">{change.new_value}</span>
-                        </>
-                      ) : (
-                        <span className="muted">—</span>
-                      )}
+                      <ChangeValue
+                        type={change.change_type}
+                        oldValue={change.old_value}
+                        newValue={change.new_value}
+                      />
                     </td>
                   </tr>
                 ))}
@@ -268,7 +290,7 @@ export function PatchDetailPage({
                 <div className="sysrow__detail">{note.detail}</div>
                 {note.source ? (
                   <a className="sysrow__source" href={note.source} target="_blank" rel="noreferrer noopener">
-                    sumber
+                    sumber ↗
                   </a>
                 ) : null}
               </li>

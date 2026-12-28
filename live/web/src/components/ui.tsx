@@ -2,11 +2,100 @@
  * Komponen UI asas MLBB Almanac.
  *
  * Semua visual di laman ini dibina daripada token yang sama (lihat
- * styles.css): satu palet, satu tipografi, satu radius.
+ * styles.css): satu palet, satu tipografi, satu struktur jadual.
  */
 import { useEffect, type ReactNode } from 'react';
 
 import { formatPercent } from '../lib/format';
+
+// ------------------------------------------------------------------- ikon
+
+export type IconName =
+  | 'warning'
+  | 'info'
+  | 'search'
+  | 'close'
+  | 'check'
+  | 'filter'
+  | 'arrow-up'
+  | 'arrow-down';
+
+export function Icon({
+  name,
+  size = 14,
+  className,
+}: {
+  name: IconName;
+  size?: number;
+  className?: string;
+}) {
+  const props = {
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.9,
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+    width: size,
+    height: size,
+    className,
+    'aria-hidden': true,
+  };
+
+  switch (name) {
+    case 'warning':
+      return (
+        <svg {...props}>
+          <path d="M12 4 3 20h18L12 4z" />
+          <path d="M12 10v4M12 17h.01" />
+        </svg>
+      );
+    case 'info':
+      return (
+        <svg {...props}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5M12 8h.01" />
+        </svg>
+      );
+    case 'search':
+      return (
+        <svg {...props}>
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+      );
+    case 'close':
+      return (
+        <svg {...props}>
+          <path d="M18 6 6 18M6 6l12 12" />
+        </svg>
+      );
+    case 'check':
+      return (
+        <svg {...props}>
+          <path d="m5 12 4 4L19 7" />
+        </svg>
+      );
+    case 'filter':
+      return (
+        <svg {...props}>
+          <path d="M4 6h16M7 12h10M10 18h4" />
+        </svg>
+      );
+    case 'arrow-up':
+      return (
+        <svg {...props}>
+          <path d="M12 19V5M6 11l6-6 6 6" />
+        </svg>
+      );
+    case 'arrow-down':
+      return (
+        <svg {...props}>
+          <path d="M12 5v14M6 13l6 6 6-6" />
+        </svg>
+      );
+  }
+}
 
 // ------------------------------------------------------------------- patch
 
@@ -33,11 +122,41 @@ export function PatchTag({ type, count }: { type: string; count?: number }) {
 }
 
 /**
+ * Perbandingan nilai lama -> baharu mengikut jenis perubahan (BUFF/NERF/REWORK/ADJUST/NEW).
+ * Tanpa latar belakang silau: hanya garis sisi 2px dan warna teks semantik.
+ */
+export function ChangeValue({
+  type,
+  oldValue,
+  newValue,
+}: {
+  type: string;
+  oldValue?: string | null;
+  newValue?: string | null;
+}) {
+  const hasOld = Boolean(oldValue && oldValue.trim());
+  const hasNew = Boolean(newValue && newValue.trim());
+  if (!hasOld && !hasNew) return <span className="muted">—</span>;
+
+  const kind = normalizePatchType(type);
+  return (
+    <div className="chgdiff" data-kind={kind}>
+      {hasOld ? <span className="chgdiff__old">{oldValue}</span> : null}
+      {hasOld && hasNew ? (
+        <span className="chgdiff__arrow" aria-hidden="true">
+          →
+        </span>
+      ) : null}
+      {hasNew ? <span className="chgdiff__new">{newValue}</span> : null}
+    </div>
+  );
+}
+
+/**
  * Tag UNVERIFIED.
  *
  * Arkib menanda nilai yang tidak dapat disahkan silang secara in-band.
- * UI mesti tetap tunjukkannya - menyembunyikan tag itu sama seperti
- * membebaskan pembaca daripada fakta yang tidak disahkan.
+ * UI mesti tetap tunjukkannya.
  */
 export function UnverifiedTag({ label = 'UNVERIFIED' }: { label?: string }) {
   return (
@@ -92,22 +211,22 @@ export function TierBadge({ tier }: { tier: string | null | undefined }) {
 // ---------------------------------------------------------------- portrait
 
 const ROLE_COLORS: Record<string, string> = {
-  fighter: '#E88B6B',
+  fighter: '#D98262',
   tank: '#6B9BD4',
-  assassin: '#B07CD6',
-  mage: '#5FC9C9',
-  marksman: '#E0B84C',
-  support: '#7FA88C',
+  assassin: '#A984D6',
+  mage: '#4CBDC9',
+  marksman: '#D4A843',
+  support: '#68B692',
 };
 
 function roleColor(roles: readonly string[] | undefined): string {
   const first = roles?.[0]?.toLowerCase() ?? '';
-  return ROLE_COLORS[first] ?? '#8B9BB4';
+  return ROLE_COLORS[first] ?? '#8A97B0';
 }
 
 /**
- * Potret hero. Kalau imej tiada (atau gagal dimuat),-show inisial dengan
- * blok warna role - tiada ruang hitam kosong.
+ * Potret hero. Kalau imej tiada (atau gagal dimuat), tunjuk inisial dengan
+ * blok warna role.
  */
 export function Portrait({
   name,
@@ -117,9 +236,9 @@ export function Portrait({
   size = 40,
 }: {
   name: string;
-  iconUrl?: string | null;
-  portraitUrl?: string | null;
-  roles?: readonly string[];
+  iconUrl?: string | null | undefined;
+  portraitUrl?: string | null | undefined;
+  roles?: readonly string[] | undefined;
   size?: number;
 }) {
   const color = roleColor(roles);
@@ -193,7 +312,7 @@ export function Sheet({
         <div className="sheet__head">
           <h2 className="sheet__title">{title}</h2>
           <button type="button" className="sheet__close" onClick={onClose} aria-label="Tutup">
-            ✕
+            <Icon name="close" size={14} />
           </button>
         </div>
         <div className="sheet__body">{children}</div>
@@ -230,8 +349,8 @@ export function EmptyState({
 }
 
 /**
- * Keadaan ralat: "Data unavailable" + sebab (bukan sekadar kosong), sumber
- * jika ada, masa kemas kini terakhir yang diketahui, dan butang cuba lagi.
+ * Keadaan ralat: "Data unavailable" + sebab, sumber jika ada, masa kemas kini,
+ * dan butang cuba lagi.
  */
 export function ErrorState({
   title = 'Data unavailable',
@@ -277,8 +396,7 @@ export function ErrorState({
 }
 
 /**
- * Keadaan memuat -Fx. Boneka (skeleton) lebih baik daripada teks "Memuat..."
- * kerana ia menunjukkan bentuk kandungan yang akan tiba.
+ * Keadaan memuat (skeleton).
  */
 export function StateBlock({
   label,
@@ -334,14 +452,17 @@ export function Stat({
   value,
   note,
   accent,
+  bordered,
 }: {
   label: string;
   value: ReactNode;
   note?: ReactNode;
   accent?: 'live' | 'archive' | 'rise' | 'fall';
+  bordered?: boolean;
 }) {
+  const toneClass = bordered && accent ? ` stat--${accent}` : '';
   return (
-    <div className="stat">
+    <div className={`stat${toneClass}`}>
       <div className="stat__label">{label}</div>
       <div className="stat__value" data-accent={accent}>
         {value}

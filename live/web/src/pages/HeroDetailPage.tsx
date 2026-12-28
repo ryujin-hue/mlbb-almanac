@@ -1,15 +1,15 @@
 /**
  * Detail hero - /heroes/:id
  *
- * Dua tab:
- *   Overview         - angka live, rate ikut rank, kemahiran
- *   Balance history  - rekod perubahan dari arkib (hero_changes)
- *
- * Desktop: panel dalam halaman. Mobile: page penuh.
+ * Tiga tab:
+ *   Overview         - KPI live, rate ikut rank, info & kemahiran
+ *   Balance history  - rekod perubahan arkib dengan perbezaan lama/baharu semantik
+ *   Patch vs meta    - carta garis masa tren live vs peristiwa patch
  */
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 
 import {
+  ChangeValue,
   Delta,
   EmptyState,
   ErrorState,
@@ -18,6 +18,7 @@ import {
   StateBlock,
   TierBadge,
   UnverifiedTag,
+  normalizePatchType,
 } from '../components/ui';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ShareCard } from '../components/ShareCard';
@@ -44,13 +45,6 @@ interface Props {
 
 type Tab = 'overview' | 'balance' | 'correlation';
 
-/**
- * Carta dimuat secara lazy.
- *
- * Recharts + d3 weighs in at ~450 KB - hanya hero detail page yang
- * memerlukannya, jadi bundle utama tidak perlu membawanya. Chunk ini
- * diambil bila tab "Patch vs meta" dibuka.
- */
 const HeroMetaCorrelationChart = lazy(() =>
   import('../components/HeroMetaCorrelationChart').then((module) => ({
     default: module.HeroMetaCorrelationChart,
@@ -80,6 +74,15 @@ interface DetailHero {
     rank_scope: string | null;
     rates_by_rank: Record<string, { win_rate: number | null; pick_rate: number | null; ban_rate: number | null; tier: string | null }> | null;
   } | null;
+}
+
+function rowToneClass(rawType: string): string {
+  const kind = normalizePatchType(rawType);
+  if (kind === 'BUFF') return 'tbl__row--buff';
+  if (kind === 'NERF') return 'tbl__row--nerf';
+  if (kind === 'REWORK') return 'tbl__row--rework';
+  if (kind === 'NEW') return 'tbl__row--new';
+  return '';
 }
 
 export function HeroDetailPage({
@@ -119,7 +122,6 @@ export function HeroDetailPage({
     return () => controller.abort();
   }, [heroId]);
 
-  // Siri tren live untuk carta patch-vs-meta.
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
@@ -127,8 +129,6 @@ export function HeroDetailPage({
     setTrendStatus('loading');
     setTrendError(null);
 
-    // 30 hari - julat maksimum endpoint. Semakin luas, semakin banyak
-    // peristiwa patch recent boleh dilukis pada paksi yang sama.
     fetchJson<HeroTrendResponse>(API.heroTrend(heroId, 30), { signal: controller.signal })
       .then((data) => {
         if (cancelled) return;
@@ -148,7 +148,6 @@ export function HeroDetailPage({
   const live = heroes.find((h) => h.id === heroId) ?? null;
   const delta = deltas?.deltas.find((d) => d.id === heroId) ?? null;
 
-  // Sejarah arkib untuk hero ini.
   const history = useMemo(() => {
     if (!archive || !hero) return [];
     const key = (hero.name || heroId).toLowerCase();
@@ -160,7 +159,6 @@ export function HeroDetailPage({
     return archive.heroByName.get((hero.name || heroId).toLowerCase()) ?? null;
   }, [archive, hero, heroId]);
 
-  // Data carta: tren live + peristiwa patch (dari arkib).
   const trendPoints = useMemo(
     () =>
       normalizeTrend(
@@ -187,10 +185,7 @@ export function HeroDetailPage({
   if (status === 'error' || !hero) {
     return (
       <div className="page">
-        <ErrorState
-          detail={error}
-          onRetry={() => navigate(`/heroes/${heroId}`)}
-        />
+        <ErrorState detail={error} onRetry={() => navigate(`/heroes/${heroId}`)} />
         <Link to="/heroes" className="backlink">
           ← Kembali ke senarai hero
         </Link>
@@ -212,7 +207,7 @@ export function HeroDetailPage({
           iconUrl={hero.icon_url}
           portraitUrl={hero.portrait_url}
           roles={hero.roles}
-          size={72}
+          size={68}
         />
         <div className="detailhead__id">
           <h1 className="detailhead__name">{name}</h1>
@@ -220,7 +215,7 @@ export function HeroDetailPage({
           <div className="detailhead__meta">
             <TierBadge tier={hero.stats?.tier ?? live?.tier ?? null} />
             <span>{hero.roles.join(' · ') || '—'}</span>
-            {hero.damage_type ? <span>{hero.damage_type}</span> : null}
+            {hero.damage_type ? <span className="tag">{hero.damage_type}</span> : null}
             <Delta value={delta?.tier_score_delta ?? null} />
           </div>
         </div>
@@ -267,28 +262,34 @@ export function HeroDetailPage({
 
       {tab === 'overview' ? (
         <div className="detailbody">
-          <div className="kpirow kpirow--detail">
-            <div className="stat">
+          <div className="kpirow">
+            <div className="stat stat--rise">
               <div className="stat__label">Win rate</div>
-              <div className="stat__value">{formatPercent(hero.stats?.win_rate)}</div>
+              <div className="stat__value" data-accent="rise">
+                {formatPercent(hero.stats?.win_rate)}
+              </div>
               <div className="stat__note">rank {hero.stats?.rank_scope ?? 'all'}</div>
             </div>
-            <div className="stat">
+            <div className="stat stat--live">
               <div className="stat__label">Pick rate</div>
-              <div className="stat__value">{formatPercent(hero.stats?.pick_rate)}</div>
+              <div className="stat__value" data-accent="live">
+                {formatPercent(hero.stats?.pick_rate)}
+              </div>
             </div>
-            <div className="stat">
+            <div className="stat stat--fall">
               <div className="stat__label">Ban rate</div>
-              <div className="stat__value">{formatPercent(hero.stats?.ban_rate)}</div>
+              <div className="stat__value" data-accent="fall">
+                {formatPercent(hero.stats?.ban_rate)}
+              </div>
             </div>
-            <div className="stat">
+            <div className="stat stat--archive">
               <div className="stat__label">Rilis</div>
-              <div className="stat__value stat__value--sm">
+              <div className="stat__value stat__value--sm" data-accent="archive">
                 {record?.release_version && /\d/.test(record.release_version)
                   ? record.release_version
                   : hero.release_year ?? '—'}
               </div>
-              {record?.release_date ? <div className="stat__note">{record.release_date}</div> : null}
+              {record?.release_date ? <div className="stat__note mono">{record.release_date}</div> : null}
             </div>
           </div>
 
@@ -296,6 +297,7 @@ export function HeroDetailPage({
             <section className="panel">
               <div className="panel__head">
                 <h2 className="panel__title">Rate ikut rank</h2>
+                <span className="panel__hint">pecahan tier semasa</span>
               </div>
               <div className="tablewrap">
                 <table className="tbl">
@@ -311,11 +313,13 @@ export function HeroDetailPage({
                   <tbody>
                     {Object.entries(hero.stats.rates_by_rank).map(([rank, row]) => (
                       <tr key={rank}>
-                        <td>{rank}</td>
+                        <td style={{ fontWeight: 600, color: 'var(--text)' }}>{rank}</td>
                         <td className="num">{formatPercent(row.win_rate)}</td>
                         <td className="num">{formatPercent(row.pick_rate)}</td>
                         <td className="num">{formatPercent(row.ban_rate)}</td>
-                        <td className="num">{row.tier ?? '—'}</td>
+                        <td className="num">
+                          <TierBadge tier={row.tier} />
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -332,32 +336,32 @@ export function HeroDetailPage({
               <table className="tbl">
                 <tbody>
                   <tr>
-                    <td>Role</td>
-                    <td>{hero.roles.join(', ') || '—'}</td>
+                    <td className="muted" style={{ width: 160 }}>Role</td>
+                    <td style={{ color: 'var(--text)' }}>{hero.roles.join(', ') || '—'}</td>
                   </tr>
                   <tr>
-                    <td>Lane</td>
-                    <td>{hero.lanes.join(', ') || '—'}</td>
+                    <td className="muted">Lane</td>
+                    <td style={{ color: 'var(--text)' }}>{hero.lanes.join(', ') || '—'}</td>
                   </tr>
                   <tr>
-                    <td>Tipe damage</td>
-                    <td>{hero.damage_type ?? '—'}</td>
+                    <td className="muted">Tipe damage</td>
+                    <td style={{ color: 'var(--text)' }}>{hero.damage_type ?? '—'}</td>
                   </tr>
                   <tr>
-                    <td>Tipe serangan</td>
-                    <td>{hero.attack_type ?? '—'}</td>
+                    <td className="muted">Tipe serangan</td>
+                    <td style={{ color: 'var(--text)' }}>{hero.attack_type ?? '—'}</td>
                   </tr>
                   <tr>
-                    <td>Kesulitan</td>
-                    <td>{hero.difficulty ?? '—'}</td>
+                    <td className="muted">Kesulitan</td>
+                    <td className="mono">{hero.difficulty ?? '—'}</td>
                   </tr>
                   <tr>
-                    <td>Harga</td>
-                    <td>{hero.price ?? '—'}</td>
+                    <td className="muted">Harga</td>
+                    <td className="mono tbl__gold">{hero.price ?? '—'}</td>
                   </tr>
                   <tr>
-                    <td>Lane / release</td>
-                    <td>
+                    <td className="muted">Lane / release</td>
+                    <td style={{ color: 'var(--text)' }}>
                       {(record?.lane ?? hero.lanes.join(', ')) || '—'}
                       {record?.release_date ? ` · ${record.release_date}` : ''}
                     </td>
@@ -370,19 +374,20 @@ export function HeroDetailPage({
           {hero.skills?.length ? (
             <section className="panel">
               <div className="panel__head">
-                <h2 className="panel__title">Skill ({hero.skills.length})</h2>
+                <h2 className="panel__title">Skill</h2>
+                <span className="panel__hint">{hero.skills.length} kebolehan</span>
               </div>
               <ul className="skills">
                 {hero.skills.map((skill) => (
                   <li className="skills__row" key={skill.id}>
                     {skill.icon_url ? (
-                      <img className="skills__icon" src={skill.icon_url} alt="" width={36} height={36} loading="lazy" />
+                      <img className="skills__icon" src={skill.icon_url} alt="" width={40} height={40} loading="lazy" />
                     ) : (
                       <span className="skills__icon skills__icon--empty" aria-hidden="true" />
                     )}
                     <div className="skills__text">
                       <div className="skills__name">
-                        {skill.name}
+                        <span>{skill.name}</span>
                         {skill.label ? <span className="tag">{skill.label}</span> : null}
                       </div>
                       {skill.description ? <div className="skills__desc">{skill.description}</div> : null}
@@ -427,15 +432,15 @@ export function HeroDetailPage({
                   </thead>
                   <tbody>
                     {[...history].reverse().map((change, index) => (
-                      <tr key={`${change.version}-${index}`}>
-                        <td className="muted">
+                      <tr key={`${change.version}-${index}`} className={rowToneClass(change.change_type)}>
+                        <td className="mono muted">
                           {change.date || '—'}
                           {isUnverified(change.date) || isUnverified(change.detail) ? (
                             <UnverifiedTag />
                           ) : null}
                         </td>
                         <td>
-                          <Link to={`/patches/${encodeURIComponent(change.version)}`} className="tbl__patch">
+                          <Link to={`/patches/${encodeURIComponent(change.version)}`} className="tbl__version">
                             {change.version}
                           </Link>
                         </td>
@@ -444,17 +449,11 @@ export function HeroDetailPage({
                         </td>
                         <td className="tbl__summary">{change.detail || '—'}</td>
                         <td className="tbl__change">
-                          {change.old_value ? (
-                            <>
-                              <span className="tbl__old">{change.old_value}</span>
-                              <span className="tbl__arrow" aria-hidden="true">
-                                →
-                              </span>
-                              <span className="tbl__new">{change.new_value}</span>
-                            </>
-                          ) : (
-                            <span className="muted">—</span>
-                          )}
+                          <ChangeValue
+                            type={change.change_type}
+                            oldValue={change.old_value}
+                            newValue={change.new_value}
+                          />
                         </td>
                       </tr>
                     ))}
@@ -462,7 +461,7 @@ export function HeroDetailPage({
                 </table>
               </div>
               <p className="panel__foot">
-                Sumber: arkib patch Mobile Legends &middot; data{' '}
+                Sumber: arkib patch Mobile Legends · data{' '}
                 {formatDateTime(archive?.core.manifest.generated_at ?? null)}
               </p>
             </section>
@@ -480,9 +479,7 @@ export function HeroDetailPage({
                 onRetry={() => navigate(`/heroes/${heroId}`)}
               />
             ) : (
-              <Suspense
-                fallback={<StateBlock label="Memuat carta…" rows={3} />}
-              >
+              <Suspense fallback={<StateBlock label="Memuat carta…" rows={3} />}>
                 <HeroMetaCorrelationChart
                   liveTrendData={trendPoints}
                   patchHistory={chartPatches}
@@ -500,8 +497,8 @@ export function HeroDetailPage({
             <p className="panel__foot" style={{ marginTop: 0 }}>
               Garis menegak warna = peristiwa patch (hijau buff, merah nerf, kuning
               adjustment/rework) yang tarikhnya berada dalam julat carta; patch
-              lama diluar julat tidak dilukis. Satu titik = satu hari dari snapshot
-              KV. Baris arkib tanpa tarikh tepat dilangkau - jumlahnya:{' '}
+              lama di luar julat tidak dilukis. Satu titik = satu hari dari snapshot
+              KV. Baris arkib tanpa tarikh tepat dilangkau — jumlahnya:{' '}
               {history.length - chartPatches.length} daripada {history.length}.
             </p>
           </section>

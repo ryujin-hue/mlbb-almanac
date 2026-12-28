@@ -1,13 +1,12 @@
 /**
  * Movers - /movers
  *
- * Dua lajur padat: naik | turun. Ambang delta boleh laras; senarai penuh
- * `deltas` datang sekali dari Worker, jadi menukar ambang tidak perlu
- * request semula.
+ * Dua lajur padat: naik | turun, dilengkapi jalur KPI ringkasan dan
+ * potret hero supaya perubahan harian mudah diimbas.
  */
 import { useMemo } from 'react';
 
-import { Delta, EmptyState, TierBadge } from '../components/ui';
+import { Delta, EmptyState, Portrait, Stat, TierBadge } from '../components/ui';
 import { useAlmanac } from '../data/AlmanacContext';
 import { WINDOW_OPTIONS } from '../data/store';
 import { useMoverParams } from '../data/useHeroFilters';
@@ -39,6 +38,22 @@ export function MoversPage() {
 
   return (
     <div className="page page--movers">
+      <header className="pagehead">
+        <div className="pagehead__text">
+          <h1 className="pagehead__title">Meta Movers</h1>
+          <p className="pagehead__sub">
+            Perubahan skor tier dan kadar kemenangan merentas snapshot harian mengikut ambang delta.
+          </p>
+        </div>
+      </header>
+
+      <div className="kpirow">
+        <Stat label="Naik" value={groups.rising.length} note={`≥ +${meta.threshold.toFixed(1)} poin`} accent="rise" bordered />
+        <Stat label="Turun" value={groups.falling.length} note={`≤ -${meta.threshold.toFixed(1)} poin`} accent="fall" bordered />
+        <Stat label="Stabil" value={groups.steady} note="dalam julat ambang" bordered />
+        <Stat label="Baru" value={groups.fresh} note={`tempoh ${meta.window}`} accent="live" bordered />
+      </div>
+
       <div className="toolbar toolbar--flat">
         <div className="toolbar__row">
           <div className="toolbar__controls">
@@ -89,8 +104,11 @@ export function MoversPage() {
         />
       ) : (
         <div className="movers">
-          <section className="movercol">
-            <h2 className="movercol__title movercol__title--up">Naik</h2>
+          <section className="movercol movercol--up">
+            <div className="movercol__head">
+              <h2 className="movercol__title movercol__title--up">Naik</h2>
+              <span className="movercol__count">{groups.rising.length} hero</span>
+            </div>
             {groups.rising.length === 0 ? (
               <div className="state">Tiada hero melewati ambang.</div>
             ) : (
@@ -100,13 +118,24 @@ export function MoversPage() {
                   return (
                     <li className="moverrow" key={delta.id}>
                       <span className="moverrow__rank">{index + 1}</span>
-                      <Link to={`/heroes/${delta.id}`} className="moverrow__name">
-                        {delta.name}
+                      <Link to={`/heroes/${delta.id}`} className="moverrow__hero">
+                        <Portrait
+                          name={delta.name}
+                          iconUrl={hero?.icon_url}
+                          portraitUrl={hero?.portrait_url}
+                          roles={hero?.roles}
+                          size={28}
+                        />
+                        <span className="moverrow__id">
+                          <span className="moverrow__name">{delta.name}</span>
+                          <span className="moverrow__role">
+                            {hero?.roles.slice(0, 2).join(' · ') || '—'}
+                          </span>
+                        </span>
                       </Link>
                       <TierBadge tier={delta.tier} />
                       <span className="moverrow__rate">{formatPercent(delta.win_rate)}</span>
                       <Delta value={delta.tier_score_delta} />
-                      {hero ? null : null}
                     </li>
                   );
                 })}
@@ -114,23 +143,41 @@ export function MoversPage() {
             )}
           </section>
 
-          <section className="movercol">
-            <h2 className="movercol__title movercol__title--down">Turun</h2>
+          <section className="movercol movercol--down">
+            <div className="movercol__head">
+              <h2 className="movercol__title movercol__title--down">Turun</h2>
+              <span className="movercol__count">{groups.falling.length} hero</span>
+            </div>
             {groups.falling.length === 0 ? (
               <div className="state">Tiada hero melewati ambang.</div>
             ) : (
               <ul className="moverlist">
-                {groups.falling.map((delta, index) => (
-                  <li className="moverrow" key={delta.id}>
-                    <span className="moverrow__rank">{index + 1}</span>
-                    <Link to={`/heroes/${delta.id}`} className="moverrow__name">
-                      {delta.name}
-                    </Link>
-                    <TierBadge tier={delta.tier} />
-                    <span className="moverrow__rate">{formatPercent(delta.win_rate)}</span>
-                    <Delta value={delta.tier_score_delta} />
-                  </li>
-                ))}
+                {groups.falling.map((delta, index) => {
+                  const hero = heroById.get(delta.id);
+                  return (
+                    <li className="moverrow" key={delta.id}>
+                      <span className="moverrow__rank">{index + 1}</span>
+                      <Link to={`/heroes/${delta.id}`} className="moverrow__hero">
+                        <Portrait
+                          name={delta.name}
+                          iconUrl={hero?.icon_url}
+                          portraitUrl={hero?.portrait_url}
+                          roles={hero?.roles}
+                          size={28}
+                        />
+                        <span className="moverrow__id">
+                          <span className="moverrow__name">{delta.name}</span>
+                          <span className="moverrow__role">
+                            {hero?.roles.slice(0, 2).join(' · ') || '—'}
+                          </span>
+                        </span>
+                      </Link>
+                      <TierBadge tier={delta.tier} />
+                      <span className="moverrow__rate">{formatPercent(delta.win_rate)}</span>
+                      <Delta value={delta.tier_score_delta} />
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>

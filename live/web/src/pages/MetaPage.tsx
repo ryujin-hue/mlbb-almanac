@@ -1,12 +1,13 @@
 /**
  * Meta - ringkasan keadaan sekarang.
  *
- * Empat sumber, satu halaman:
- *   1. StatusStrip  - patch, season, bila kemas kini, bila kemas kini seterusnya
- *   2. KpiRow       - 4 angka besar dari meta live
- *   3. RoleWrBars   - purata win rate ikut role
+ * Susunan analitik padat:
+ *   1. StatusStrip    - patch terkini, season, timestamp
+ *   2. KpiRow         - 4 angka utama meta live
+ *   3. RoleWrBars     - purata win rate ikut role dengan garisan asas 50%
  *   4. MoversSnapshot - 5 naik / 5 turun
- *   5. RecentBalance  - 5 perubahan terakhirdari arkib
+ *   5. RecentBalance  - 5 perubahan terakhir dari arkib
+ *   6. TournamentPanel
  */
 import { useMemo } from 'react';
 
@@ -39,6 +40,8 @@ export function MetaPage() {
   const latestSnapshot = snapshots[0] ?? null;
   const updatedAt = apiMeta?.lastUpdated ?? manifest?.generated_at_utc ?? latestSnapshot?.stored_at ?? null;
 
+  const heroById = useMemo(() => new Map(heroes.map((hero) => [hero.id, hero])), [heroes]);
+
   const movers = useMemo(() => {
     const all = deltas?.deltas ?? [];
     const rising = all
@@ -50,7 +53,6 @@ export function MetaPage() {
     return { rising: rising.slice(0, 5), falling: falling.slice(0, 5) };
   }, [deltas]);
 
-  // Lima perubahan hero paling terkini dalam arkib.
   const recentBalance = useMemo(() => {
     if (!archive) return [];
     const ordered = [...archive.core.hero_changes].sort((a, b) =>
@@ -63,15 +65,24 @@ export function MetaPage() {
     const map = new Map<string, string>();
     for (const hero of heroes) map.set(hero.name.toLowerCase(), hero.id);
     return map;
-  }, [ heroes]);
+  }, [heroes]);
 
   if (status === 'loading' && heroes.length === 0) {
     return (
       <div className="page">
-        <div className="state">Memuat dataset…</div>
+        <div className="kpirow" aria-hidden="true">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div className="skel skel--card" key={index} />
+          ))}
+        </div>
+        <p className="sr-only" role="status">
+          Memuat dataset…
+        </p>
       </div>
     );
   }
+
+  const roleRows = Object.entries(stats.avgWinRateByRole).sort((a, b) => b[1] - a[1]);
 
   return (
     <div className="page page--meta">
@@ -97,6 +108,8 @@ export function MetaPage() {
           label="Purata win rate"
           value={formatPercent(stats.avgWinRate)}
           note={`${stats.rated} hero ber-rate`}
+          accent="rise"
+          bordered
         />
         <Stat
           label="Paling banyak di-ban"
@@ -111,6 +124,7 @@ export function MetaPage() {
           }
           note={stats.mostBanned ? `ban ${formatPercent(stats.mostBanned.value)}` : undefined}
           accent="fall"
+          bordered
         />
         <Stat
           label="Paling banyak di-pick"
@@ -125,32 +139,46 @@ export function MetaPage() {
           }
           note={stats.mostPicked ? `pick ${formatPercent(stats.mostPicked.value)}` : undefined}
           accent="live"
+          bordered
         />
         <Stat
           label="Hero ber-rate"
           value={stats.rated}
           note={`dari ${stats.total} hero`}
           accent="archive"
+          bordered
         />
       </div>
 
       {/* 3. RoleWrBars */}
-      <Panel title="Purata win rate ikut role" hint="seluruh rank">
-        {Object.keys(stats.avgWinRateByRole).length === 0 ? (
+      <Panel title="Purata win rate ikut role" hint="seluruh rank · asas 50%">
+        {roleRows.length === 0 ? (
           <div className="state">Data unavailable</div>
         ) : (
           <div className="rolebars">
-            {Object.entries(stats.avgWinRateByRole)
-              .sort((a, b) => b[1] - a[1])
-              .map(([role, value]) => (
+            {roleRows.map(([role, value]) => {
+              const pct = Math.max(4, Math.min(100, ((value - 45) / 10) * 100));
+              const tone = value >= 50.2 ? 'up' : value <= 49.8 ? 'down' : undefined;
+              return (
                 <div className="rolebar" key={role}>
                   <span className="rolebar__name">{role}</span>
                   <span className="rolebar__track">
-                    <span className="rolebar__fill" style={{ width: `${Math.max(2, Math.min(100, ((value - 45) / 10) * 100))}%` }} />
+                    <span className="rolebar__mid" aria-hidden="true" />
+                    <span className="rolebar__fill" data-tone={tone} style={{ width: `${pct}%` }} />
                   </span>
                   <span className="rolebar__value">{formatPercent(value)}</span>
                 </div>
-              ))}
+              );
+            })}
+            <div className="rolebars__axis" aria-hidden="true">
+              <span />
+              <div className="rolebars__ticks">
+                <span>45%</span>
+                <span>50%</span>
+                <span>55%</span>
+              </div>
+              <span />
+            </div>
           </div>
         )}
       </Panel>
@@ -159,10 +187,10 @@ export function MetaPage() {
       <div className="metacols">
         <Panel
           title="Naik"
-          hint={`${deltas?.window ?? '7d'}`}
+          hint={deltas?.window ?? '7d'}
           action={
             <Link to="/movers" className="panel__link">
-              Semua movers
+              Semua movers →
             </Link>
           }
         >
@@ -174,21 +202,39 @@ export function MetaPage() {
             </div>
           ) : (
             <ul className="minilist">
-              {movers.rising.map((delta) => (
-                <li key={delta.id} className="minilist__row">
-                  <Link to={`/heroes/${delta.id}`} className="minilist__name">
-                    {delta.name}
-                  </Link>
-                  <TierBadge tier={delta.tier} />
-                  <span className="minilist__rate">{formatPercent(delta.win_rate)}</span>
-                  <Delta value={delta.tier_score_delta} />
-                </li>
-              ))}
+              {movers.rising.map((delta) => {
+                const hero = heroById.get(delta.id);
+                return (
+                  <li key={delta.id} className="minilist__row">
+                    <Link to={`/heroes/${delta.id}`} className="minilist__hero">
+                      <Portrait
+                        name={delta.name}
+                        iconUrl={hero?.icon_url}
+                        portraitUrl={hero?.portrait_url}
+                        roles={hero?.roles}
+                        size={24}
+                      />
+                      <span className="minilist__name">{delta.name}</span>
+                    </Link>
+                    <TierBadge tier={delta.tier} />
+                    <span className="minilist__rate">{formatPercent(delta.win_rate)}</span>
+                    <Delta value={delta.tier_score_delta} />
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Panel>
 
-        <Panel title="Turun" hint={`${deltas?.window ?? '7d'}`}>
+        <Panel
+          title="Turun"
+          hint={deltas?.window ?? '7d'}
+          action={
+            <Link to="/movers" className="panel__link">
+              Semua movers →
+            </Link>
+          }
+        >
           {movers.falling.length === 0 ? (
             <div className="state">
               {deltas?.available === false
@@ -197,16 +243,26 @@ export function MetaPage() {
             </div>
           ) : (
             <ul className="minilist">
-              {movers.falling.map((delta) => (
-                <li key={delta.id} className="minilist__row">
-                  <Link to={`/heroes/${delta.id}`} className="minilist__name">
-                    {delta.name}
-                  </Link>
-                  <TierBadge tier={delta.tier} />
-                  <span className="minilist__rate">{formatPercent(delta.win_rate)}</span>
-                  <Delta value={delta.tier_score_delta} />
-                </li>
-              ))}
+              {movers.falling.map((delta) => {
+                const hero = heroById.get(delta.id);
+                return (
+                  <li key={delta.id} className="minilist__row">
+                    <Link to={`/heroes/${delta.id}`} className="minilist__hero">
+                      <Portrait
+                        name={delta.name}
+                        iconUrl={hero?.icon_url}
+                        portraitUrl={hero?.portrait_url}
+                        roles={hero?.roles}
+                        size={24}
+                      />
+                      <span className="minilist__name">{delta.name}</span>
+                    </Link>
+                    <TierBadge tier={delta.tier} />
+                    <span className="minilist__rate">{formatPercent(delta.win_rate)}</span>
+                    <Delta value={delta.tier_score_delta} />
+                  </li>
+                );
+              })}
             </ul>
           )}
         </Panel>
@@ -218,7 +274,7 @@ export function MetaPage() {
         hint={recentBalance[0] ? `patch ${recentBalance[0].version}` : 'arkib'}
         action={
           <Link to="/patches" className="panel__link">
-            Semua patch
+            Semua patch →
           </Link>
         }
       >
@@ -236,7 +292,7 @@ export function MetaPage() {
           <ul className="balancerows">
             {recentBalance.map((change, index) => {
               const heroId = heroByName.get(change.hero.toLowerCase());
-              const hero = heroes.find((h) => h.id === heroId);
+              const hero = heroId ? heroById.get(heroId) : undefined;
               return (
                 <li className="balancerow" key={`${change.hero}-${change.version}-${index}`}>
                   <Link to={`/heroes/${heroId ?? change.hero}`} className="balancerow__hero">
@@ -246,7 +302,7 @@ export function MetaPage() {
                         iconUrl={hero.icon_url}
                         portraitUrl={hero.portrait_url}
                         roles={hero.roles}
-                        size={28}
+                        size={26}
                       />
                     ) : null}
                     <span>{change.hero}</span>
@@ -263,7 +319,7 @@ export function MetaPage() {
         )}
       </Panel>
 
-      {/* 6. Turnamen (PandaScore) - jadual esports, sumber luar yang berbeza */}
+      {/* 6. Turnamen (PandaScore) */}
       <TournamentPanel />
     </div>
   );

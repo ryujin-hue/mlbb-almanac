@@ -2,17 +2,8 @@
  * Carta korelasi patch-meta.
  *
  * Memplot tiga rate (win / pick / ban) satu hero merentas masa, dengan
- * peristiwa patch dilukis sebagai garis menegak berwarna. Tujuan carta ini: menunjukkan hubungan antara patch dan
- * meta - adakah buff/nerf pada patch X ada hubungannya dengan Rates
- * bergerak selepas patch itu?
- *
- * Nota reka bentuk:
- *   - paksi X ialah tarikh kategori ("YYYY-MM-DD"). Patch dan tren
- *     duduk pada paksi yang sama, jadi ReferenceLine dilutiongkapkan
- *     pada tarikh yang tepat.
- *   - titik tanpa rate langsung dilangkau (bukan plotted sebagai 0).
- *   - density tick X dikawal supaya telefon tidak berakhir dengan
- *     14 label yang bersalin.
+ * peristiwa patch dilukis sebagai garis menegak berwarna.
+ * Palet diselaraskan kepada docs/brand/board.html.
  */
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -45,7 +36,7 @@ export interface HeroMetaCorrelationChartProps {
   heroName?: string;
   /** URL portrait - dimuat lazy dengan width/height supaya tiada CLS. */
   portraitUrl?: string | null;
-  /** tinggi carta dalam px (mobile lebih pendek). */
+  /** Tinggi carta dalam px (mobile lebih pendek). */
   height?: number;
 }
 
@@ -60,15 +51,9 @@ interface SeriesDefinition {
 const SERIES: readonly SeriesDefinition[] = [
   { key: 'winRate', label: 'Win rate', color: '#00E5FF' },
   { key: 'pickRate', label: 'Pick rate', color: '#F5C518' },
-  { key: 'banRate', label: 'Ban rate', color: '#8B9BB4' },
+  { key: 'banRate', label: 'Ban rate', color: '#8A97B0' },
 ];
 
-/**
- * Gunakan matchMedia - tanpa dependency luar.
- *
- * `matchMedia` tiada dalam jsdom, jadi hook ini mesti selamat apabila
- * fungsi itu tidak wujud ( ujian, SSR).
- */
 function useIsMobile(): boolean {
   const [isMobile, setIsMobile] = useState(false);
 
@@ -86,7 +71,6 @@ function useIsMobile(): boolean {
   return isMobile;
 }
 
-/** Tick X ringkas pada telefon: "2026-11-11" -> "11-11". */
 function compactDate(value: string): string {
   return value.length >= 10 ? value.slice(5) : value;
 }
@@ -115,8 +99,8 @@ function ChartTooltip({ active, label, payload, patchEvents }: ChartTooltipProps
   const events = patchEvents ?? [];
 
   return (
-    <div className="rounded-md border border-line bg-surface2 p-3 text-xs text-ink shadow-lg">
-      <div className="mb-2 font-mono text-[11px] text-muted">{date}</div>
+    <div className="rounded-md border border-line-soft bg-surface2 p-2.5 text-xs text-ink">
+      <div className="mb-1.5 font-mono text-[11px] text-muted">{date}</div>
 
       {rows.length > 0 ? (
         <ul className="m-0 list-none p-0">
@@ -126,11 +110,11 @@ function ChartTooltip({ active, label, payload, patchEvents }: ChartTooltipProps
               <li key={String(row.dataKey)} className="flex items-center gap-2 py-0.5">
                 <span
                   aria-hidden="true"
-                  className="inline-block h-2 w-2 rounded-full"
-                  style={{ background: row.color ?? definition?.color ?? '#8B9BB4' }}
+                  className="inline-block h-2 w-2 rounded-xs"
+                  style={{ background: row.color ?? definition?.color ?? '#8A97B0' }}
                 />
                 <span className="text-muted">{definition?.label ?? String(row.dataKey)}</span>
-                <span className="ml-auto font-mono tabular-nums text-ink">
+                <span className="ml-auto font-mono font-bold tabular-nums text-ink">
                   {Number(row.value).toFixed(2)}%
                 </span>
               </li>
@@ -147,15 +131,15 @@ function ChartTooltip({ active, label, payload, patchEvents }: ChartTooltipProps
             <div key={`${event.patchVersion}-${event.changeType}`} className="py-1">
               <div className="flex items-center gap-2">
                 <span
-                  className="rounded-sm px-1.5 py-0.5 font-mono text-[10px] font-bold"
+                  className="rounded-xs px-1.5 py-0.5 font-mono text-[10px] font-bold"
                   style={{
-                    background: `${PATCH_MARKER_COLOR[event.changeType]}22`,
+                    background: `${PATCH_MARKER_COLOR[event.changeType]}1E`,
                     color: PATCH_MARKER_COLOR[event.changeType],
                   }}
                 >
                   {PATCH_CHANGE_LABEL[event.changeType]}
                 </span>
-                <span className="font-mono text-[11px] text-ink">{event.patchVersion}</span>
+                <span className="font-mono text-[11px] text-archive">{event.patchVersion}</span>
               </div>
               {event.summary ? (
                 <p className="mb-0 mt-1 max-w-64 text-[11px] text-muted">
@@ -186,7 +170,7 @@ function PatchTick({ version, color, showText }: PatchTickProps) {
         textAnchor="middle"
         fill={color}
         fontSize={10}
-        fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+        fontFamily="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
       >
         {version}
       </text>
@@ -211,14 +195,6 @@ export function HeroMetaCorrelationChart({
   const points = useMemo(() => [...liveTrendData], [liveTrendData]);
   const events = useMemo(() => [...patchHistory], [patchHistory]);
 
-  /**
-   * ReferenceLine hanya boleh dilukis pada tarikh yang memang ada dalam
-   * siri live. Snapshot KV hanya menyimpan ~30 hari terakhir, manakala
-   * arkib patch boleh berdekad-dekad lama (contoh "1.5.16 / 2020-09-22").
-   * Event di luar julat tidak boleh dilukis, jadi ia dikecualikan:
-   * menghitungnya sebagai peristiwa patch yang "dipapar" tanpa garis
-   * menegak yang sepadan akan mengelirukan.
-   */
   const pointDates = useMemo(() => new Set(points.map((point) => point.date)), [points]);
   const visibleEvents = useMemo(
     () => events.filter((event) => pointDates.has(event.date)),
@@ -232,10 +208,7 @@ export function HeroMetaCorrelationChart({
   );
 
   const visibleSeries = SERIES.filter((series) => !hidden[series.key]);
-  const tickStep = Math.max(
-    1,
-    Math.ceil(points.length / (isMobile ? 4 : 8))
-  );
+  const tickStep = Math.max(1, Math.ceil(points.length / (isMobile ? 4 : 8)));
   const showPatchLabels = visibleEvents.length > 0 && visibleEvents.length <= (isMobile ? 4 : 8);
 
   const toggle = (key: SeriesKey) => {
@@ -244,7 +217,7 @@ export function HeroMetaCorrelationChart({
 
   if (points.length === 0) {
     return (
-      <div className="rounded-md border border-line bg-surface p-6 text-center text-sm text-muted">
+      <div className="rounded-md border border-dashed border-line-soft bg-surface p-6 text-center text-sm text-muted">
         Belum ada siri live untuk carta ini. Snapshot harian akan mengisi trend
         selepas beberapa hari.
       </div>
@@ -253,7 +226,7 @@ export function HeroMetaCorrelationChart({
 
   return (
     <div className="rounded-md border border-line bg-surface p-3 sm:p-4">
-      <div className="mb-3 flex flex-wrap items-center gap-3">
+      <div className="mb-3 flex flex-wrap items-center gap-3 border-b border-line pb-2.5">
         {portraitUrl ? (
           <img
             src={portraitUrl}
@@ -262,14 +235,14 @@ export function HeroMetaCorrelationChart({
             height={40}
             loading="lazy"
             decoding="async"
-            className="h-10 w-10 shrink-0 rounded-sm border border-line object-cover"
+            className="h-10 w-10 shrink-0 rounded-sm border border-line-soft object-cover"
           />
         ) : null}
         <div className="min-w-0">
-          <h3 className="m-0 text-sm font-semibold text-ink">
+          <h3 className="m-0 text-sm font-bold text-ink">
             {heroName ? `${heroName} · patch vs meta` : 'Patch vs meta'}
           </h3>
-          <p className="m-0 text-xs text-muted">
+          <p className="m-0 font-mono text-[11px] text-muted">
             {points.length} titik · {visibleEvents.length} peristiwa patch
             {outsideRangeCount > 0
               ? ` · ${outsideRangeCount} patch lama di luar julat carta`
@@ -278,7 +251,7 @@ export function HeroMetaCorrelationChart({
         </div>
       </div>
 
-      {/* Kawalan siri - ketuk untuk matikan/nyahzan. */}
+      {/* Kawalan siri */}
       <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Siri carta">
         {SERIES.map((series) => {
           const isOn = !hidden[series.key];
@@ -288,17 +261,17 @@ export function HeroMetaCorrelationChart({
               type="button"
               aria-pressed={isOn}
               onClick={() => toggle(series.key)}
-              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-sm border px-3 py-2 text-xs font-semibold"
+              className="flex min-h-8 cursor-pointer items-center gap-2 rounded-sm border px-2.5 py-1 text-xs font-semibold"
               style={{
-                borderColor: isOn ? series.color : '#243044',
-                color: isOn ? series.color : '#8B9BB4',
-                background: isOn ? `${series.color}14` : 'transparent',
+                borderColor: isOn ? series.color : '#222C42',
+                color: isOn ? series.color : '#8A97B0',
+                background: isOn ? `${series.color}14` : '#0E1422',
               }}
             >
               <span
                 aria-hidden="true"
-                className="inline-block h-2.5 w-2.5 rounded-full"
-                style={{ background: isOn ? series.color : '#243044' }}
+                className="inline-block h-2 w-2 rounded-xs"
+                style={{ background: isOn ? series.color : '#2F3C57' }}
               />
               {series.label}
             </button>
@@ -308,23 +281,20 @@ export function HeroMetaCorrelationChart({
 
       <div style={{ width: '100%', height }}>
         <ResponsiveContainer width="100%" height={height}>
-          <LineChart data={points} margin={{ top: 16, right: 12, bottom: 4, left: -12 }}>
-            <CartesianGrid stroke="#1A2332" strokeDasharray="3 3" vertical={false} />
+          <LineChart data={points} margin={{ top: 18, right: 12, bottom: 4, left: -12 }}>
+            <CartesianGrid stroke="#1A2236" strokeDasharray="3 3" vertical={false} />
             <XAxis
               dataKey="date"
-              tick={{ fill: '#8B9BB4', fontSize: 11 }}
+              tick={{ fill: '#8A97B0', fontSize: 11 }}
               tickLine={false}
-              axisLine={{ stroke: '#243044' }}
+              axisLine={{ stroke: '#222C42' }}
               interval={tickStep - 1}
               tickFormatter={(value: string) => (isMobile ? compactDate(value) : value)}
               minTickGap={8}
-              // Tick pertama dan terakhir diletak pada tengah point, jadi
-              // label hujung akan melimpah keluar dari SVG dan terpotong.
-              // Padding ini menyisakan ruang untuk kedua-duanya.
               padding={{ left: 6, right: 34 }}
             />
             <YAxis
-              tick={{ fill: '#8B9BB4', fontSize: 11 }}
+              tick={{ fill: '#8A97B0', fontSize: 11 }}
               tickLine={false}
               axisLine={false}
               width={52}
@@ -332,7 +302,7 @@ export function HeroMetaCorrelationChart({
               tickFormatter={(value: number) => `${value.toFixed(0)}%`}
             />
             <Tooltip
-              cursor={{ stroke: '#243044' }}
+              cursor={{ stroke: '#2F3C57' }}
               content={(props) => (
                 <ChartTooltip
                   active={props.active}
@@ -378,11 +348,10 @@ export function HeroMetaCorrelationChart({
         </ResponsiveContainer>
       </div>
 
-      {/* Legenda patch - kekal jelas walaupun label dilangkau. */}
       {visibleEvents.length > 0 ? (
-        <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-3 text-[11px] text-muted">
+        <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-line pt-2.5 text-[11px] text-muted">
           {(['buff', 'nerf', 'adjustment'] as PatchChangeType[]).map((type) => (
-            <span key={type} className="flex items-center gap-1.5">
+            <span key={type} className="flex items-center gap-1.5 font-mono">
               <span
                 aria-hidden="true"
                 className="inline-block h-0.5 w-5"

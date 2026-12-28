@@ -39,8 +39,8 @@ export interface PatchHistoryEntry {
 
 /** Warna marker mengikut jenis perubahan. */
 export const PATCH_MARKER_COLOR: Record<PatchChangeType, string> = {
-  buff: '#34D399',
-  nerf: '#F87171',
+  buff: '#3DDC97',
+  nerf: '#FF5C6C',
   revamp: '#F5C518',
   adjustment: '#F5C518',
 };

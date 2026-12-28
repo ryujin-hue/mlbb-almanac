@@ -1,15 +1,12 @@
 /**
  * Patch Notes - artikel patch notes daripada MLBB Hub.
- *
- * Halaman shell dipaparkan serta-merta. Data luar dinormalisasi sebelum
- * digunakan supaya satu artikel rosak tidak menyebabkan React gagal render.
  */
 import { useMemo, useState } from 'react';
 
 import { useAlmanac, type PatchNoteArticle } from '../data/AlmanacContext';
 import { formatDateTime } from '../lib/format';
 import { Link } from '../router';
-import { EmptyState, ErrorState, Panel, StateBlock } from '../components/ui';
+import { EmptyState, ErrorState, Icon, Panel, StateBlock } from '../components/ui';
 
 const SOURCE_URL = 'https://mlbbhub.com/news/';
 
@@ -76,18 +73,20 @@ export function PatchNotesPage() {
 
   return (
     <div className="page page--patchnotes">
-      <div className="pagehead">
-        <h1 className="pagehead__title">Patch Notes</h1>
-        <p className="pagehead__sub">
-          {patchNotes
-            ? `${typeof patchNotes.count === 'number' ? patchNotes.count : articles.length} artikel daripada ${source}. Ditarik ${fetchedAt} UTC. Teks adalah kandungan MLBB Hub - `
-            : 'Artikel dan konteks kemas kini permainan daripada MLBB Hub. '}
-          <a href={sourceUrl} target="_blank" rel="noreferrer noopener">
-            {patchNotes ? 'buka sumber' : 'MLBB Hub'}
-          </a>
-          .
-        </p>
-      </div>
+      <header className="pagehead">
+        <div className="pagehead__text">
+          <h1 className="pagehead__title">Patch Notes</h1>
+          <p className="pagehead__sub">
+            {patchNotes
+              ? `${typeof patchNotes.count === 'number' ? patchNotes.count : articles.length} artikel daripada ${source}. Ditarik ${fetchedAt} UTC. Teks adalah kandungan MLBB Hub — `
+              : 'Artikel dan konteks kemas kini permainan daripada MLBB Hub. '}
+            <a href={sourceUrl} target="_blank" rel="noreferrer noopener">
+              {patchNotes ? 'buka sumber' : 'MLBB Hub'}
+            </a>
+            .
+          </p>
+        </div>
+      </header>
 
       {patchNotesStatus === 'loading' ? (
         <StateBlock label="Memuat patch notes…" />
@@ -106,10 +105,7 @@ export function PatchNotesPage() {
           <div className="toolbar toolbar--flat">
             <div className="toolbar__row">
               <div className="toolbar__search">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <circle cx="11" cy="11" r="7" />
-                  <path d="m20 20-3.5-3.5" strokeLinecap="round" />
-                </svg>
+                <Icon name="search" size={14} />
                 <input
                   type="search"
                   value={query}
@@ -157,7 +153,7 @@ export function PatchNotesPage() {
                           {article.published_at ? (
                             <span className="muted">{formatDateTime(article.published_at)}</span>
                           ) : null}
-                          {inArchive ? <span className="chip chip--tiny">Ada dalam arkib</span> : null}
+                          {inArchive ? <span className="chip chip--tiny chip--gold">Dalam arkib</span> : null}
                         </div>
                         <h2 className="notecard__title">
                           <a href={article.url} target="_blank" rel="noreferrer noopener">
@@ -168,14 +164,14 @@ export function PatchNotesPage() {
                         <div className="notecard__actions">
                           <button
                             type="button"
-                            className="btn btn--sm"
+                            className={`btn btn--sm${open ? ' btn--primary' : ''}`}
                             onClick={() => setOpenUrl(open ? null : article.url)}
                             aria-expanded={open}
                           >
                             {open ? 'Tutup' : 'Baca penuh'}
                           </button>
-                          <a className="btn btn--sm" href={article.url} target="_blank" rel="noreferrer noopener">
-                            Sumber
+                          <a className="btn btn--sm btn--ghost" href={article.url} target="_blank" rel="noreferrer noopener">
+                            Sumber ↗
                           </a>
                         </div>
                         {open ? (
@@ -196,9 +192,9 @@ export function PatchNotesPage() {
       )}
 
       <Panel title="Mengapa sumber luar?" className="panel--spaced">
-        <p className="muted">
+        <p className="panel__note" style={{ marginBottom: 0 }}>
           Almanac menyimpan perubahan hero dan item yang diekstrak daripada nota patch rasmi. Artikel
-          ini ialah Companion penulisan daripada MLBB Hub - berguna untuk konteks dan sebab di sebalik
+          ini ialah penulisan sampingan daripada MLBB Hub — berguna untuk konteks dan sebab di sebalik
           perubahan, tetapi bukan sumber rasmi Moonton.
         </p>
       </Panel>
