@@ -95,21 +95,23 @@ export function DataPage() {
       </header>
 
       {/* 1. Status */}
-      <div className="kpirow">
-        <Stat
-          label="Crawl terakhir"
-          value={formatRelative(apiMeta?.lastUpdated ?? manifest?.generated_at_utc ?? null)}
-          note={formatDateTime(apiMeta?.lastUpdated ?? manifest?.generated_at_utc ?? null)}
-          accent="live"
-          bordered
-        />
-        <Stat label="Snapshot" value={snapshots.length} note="versi tersimpan" bordered />
-        <Stat label="Hero" value={counts?.heroes ?? '—'} note={`${counts?.rated_heroes ?? 0} ber-rate`} accent="rise" bordered />
-        <Stat label="Item" value={counts?.items ?? '—'} note="dalam dataset live" accent="archive" bordered />
-      </div>
+      <Panel title="Status">
+        <div className="kpirow">
+          <Stat
+            label="Crawl terakhir"
+            value={formatRelative(apiMeta?.lastUpdated ?? manifest?.generated_at_utc ?? null)}
+            note={formatDateTime(apiMeta?.lastUpdated ?? manifest?.generated_at_utc ?? null)}
+            accent="live"
+            bordered
+          />
+          <Stat label="Snapshot" value={snapshots.length} note="versi tersimpan" bordered />
+          <Stat label="Hero" value={counts?.heroes ?? '—'} note={`${counts?.rated_heroes ?? 0} ber-rate`} accent="rise" bordered />
+          <Stat label="Item" value={counts?.items ?? '—'} note="dalam dataset live" accent="archive" bordered />
+        </div>
+      </Panel>
 
       {/* 2. Sumber + lesen */}
-      <Panel title="Sumber &amp; Lesen">
+      <Panel title="Sumber">
         <div className="tablewrap">
           <table className="tbl">
             <thead>

@@ -185,7 +185,7 @@ export function HeroesPage({ archive }: Props) {
 
           <button
             type="button"
-            className="btn btn--sm"
+            className="btn btn--sm toolbar__filter"
             onClick={() => setFilterOpen(true)}
             aria-label="Buka filter"
           >

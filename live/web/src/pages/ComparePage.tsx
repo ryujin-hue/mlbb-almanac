@@ -645,7 +645,7 @@ export function CompareWorkspace() {
             </div>
           ) : (
             <div className="bento bento--pad">
-              <div className="cmp-matrix">
+              <div className="cmp cmp-matrix">
                 <div className="cmp-matrix__head">
                   <span className="cmp-matrix__side-a">{heroA.name}</span>
                   <span className="cmp-matrix__mid-head">Metrik</span>
@@ -662,7 +662,7 @@ export function CompareWorkspace() {
                   const aWins = hasNums && row.numA! > row.numB!;
                   const bWins = hasNums && row.numB! > row.numA!;
                   return (
-                    <div className="cmp-matrix__row" key={row.label}>
+                    <div className="cmp__row cmp-matrix__row" key={row.label}>
                       <div className={`cmp-matrix__val-a${aWins ? ' cmp-matrix__val--win-a' : ''}`}>
                         {row.renderA}
                       </div>

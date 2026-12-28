@@ -3197,7 +3197,7 @@ a:focus-visible {
   font-size: 0.6rem;
   letter-spacing: 0.08em;
 }
-.cmp-matrix__row {
+.cmp-matrix .cmp-matrix__row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 128px minmax(0, 1fr);
   align-items: center;
@@ -3205,7 +3205,7 @@ a:focus-visible {
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
 }
-.cmp-matrix__row:last-child {
+.cmp-matrix .cmp-matrix__row:last-child {
   border-bottom: 0;
 }
 .cmp-matrix__val-a {
@@ -3392,7 +3392,7 @@ a:focus-visible {
     margin-left: 0;
   }
   .cmp-matrix__head,
-  .cmp-matrix__row {
+  .cmp-matrix .cmp-matrix__row {
     grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1fr);
     gap: 6px;
   }

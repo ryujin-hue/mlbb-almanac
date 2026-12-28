@@ -1,204 +1,269 @@
 <div align="center">
 
-<img src="docs/brand/assets/mlbb-a.svg" alt="MLBB Almanac" width="420" />
+<img src="docs/brand/assets/mlbb-a.svg" alt="MLBB Almanac" width="460" />
 
-# MLBB Almanac
+<h3>Ten years of patches. Today's meta, same table.</h3>
 
-**Every patch since 2016 and today's live meta, in one almanac.**
+<p>
+  A source-backed <strong>Mobile Legends: Bang Bang</strong> reference that puts 87 patch versions since 2016 and today's live meta feed inside one almanac.
+</p>
 
-[![Live](https://img.shields.io/badge/live-mlbb--almanac.pages.dev-00E5FF)](https://mlbb-almanac.pages.dev)
-[![Worker](https://img.shields.io/badge/worker-mlbb--data--workflow.mlvv.workers.dev-F5C518)](https://mlbb-data-workflow.mlvv.workers.dev)
-[![License](https://img.shields.io/badge/data-CC%20BY--SA%204.0-2ea44f)](https://creativecommons.org/licenses/by-sa/4.0/)
+<p>
+  <a href="https://mlbb-almanac.pages.dev">
+    <img src="https://img.shields.io/badge/LIVE-mlbb--almanac.pages.dev-00E5FF?style=for-the-badge&labelColor=0B0F1A" alt="Live Site" />
+  </a>
+  <a href="https://mlbb-data-workflow.mlvv.workers.dev">
+    <img src="https://img.shields.io/badge/API-Cloudflare%20Worker-F5C518?style=for-the-badge&labelColor=0B0F1A" alt="Cloudflare Worker API" />
+  </a>
+  <a href="https://github.com/ryujin-hue/mlbb-almanac/actions">
+    <img src="https://img.shields.io/github/actions/workflow/status/ryujin-hue/mlbb-almanac/qa-site.yml?style=for-the-badge&label=QA%20SITE&labelColor=0B0F1A&color=3DDC97" alt="QA Site Status" />
+  </a>
+  <a href="LICENSE">
+    <img src="https://img.shields.io/badge/CODE-MIT-CBD5E1?style=for-the-badge&labelColor=0B0F1A" alt="MIT License" />
+  </a>
+  <a href="LICENSE-DATA">
+    <img src="https://img.shields.io/badge/DATA-CC%20BY--SA%204.0-3DDC97?style=for-the-badge&labelColor=0B0F1A" alt="CC BY-SA 4.0" />
+  </a>
+</p>
+
+<p>
+  <a href="#the-routes"><strong>Routes</strong></a> &nbsp;·&nbsp;
+  <a href="#architecture"><strong>Architecture</strong></a> &nbsp;·&nbsp;
+  <a href="#run-locally"><strong>Run Locally</strong></a> &nbsp;·&nbsp;
+  <a href="#verification"><strong>Tests &amp; CI</strong></a> &nbsp;·&nbsp;
+  <a href="#brand-identity"><strong>Brand</strong></a>
+</p>
 
 </div>
 
 ---
 
-A reference for **Mobile Legends: Bang Bang** that keeps two things that are
-usually kept apart in the same table:
+## At a Glance
 
-| | Layer | Shape | Freshness |
-|---|---|---|---|
-| **Then** | Patch history | 87 versions since 2016 (1.1.23.109.1 → 2.2.23), 350 hero changes, 99 item changes, 133 heroes, 104 items, 13 reference tables, 5 documents | daily auto-update (18:00 UTC) |
-| **Now** | Live meta | 133 heroes with win/pick/ban rate, tier, daily snapshots | daily refresh + snapshot (02:00 UTC) |
+Most MLBB tools split historical patch notes from live ranked stats. **MLBB Almanac** keeps both in the same row: every hero card shows its current win rate *alongside* the patch that last touched it, and every hero profile links live rates directly to its full buff/nerf timeline.
 
-The live entry is the last one in the same row. That is the whole idea: a hero
-card shows its win rate *and* the patch that last touched it; a hero's profile
-shows today's numbers *and* every buff and nerf it has been through.
+<table>
+  <thead>
+    <tr>
+      <th align="left">Layer</th>
+      <th align="left">Coverage</th>
+      <th align="left">Cadence</th>
+      <th align="left">Surface</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Then</strong> &nbsp;<code>archive/</code></td>
+      <td><strong>87</strong> patch versions (<code>1.1.23.109.1</code> → <code>2.2.23</code>) · <strong>350</strong> hero changes · <strong>99</strong> item changes · <strong>133</strong> heroes · <strong>104</strong> items · <strong>13</strong> reference tables · <strong>5</strong> docs</td>
+      <td>Daily <code>18:00 UTC</code></td>
+      <td>Compiled static JSON + 78-endpoint FastAPI</td>
+    </tr>
+    <tr>
+      <td><strong>Now</strong> &nbsp;<code>live/</code></td>
+      <td><strong>133</strong> heroes with win / pick / ban rates, tier score, daily deltas &amp; snapshots</td>
+      <td>Daily <code>02:00 UTC</code></td>
+      <td>Cloudflare Worker (KV + Cron) + Pages + React</td>
+    </tr>
+  </tbody>
+</table>
 
-## Read it
-
-| | |
+| Quick Link | URL |
 |---|---|
-| **Live site** | <https://mlbb-almanac.pages.dev> |
-| **Worker** (API + KV) | <https://mlbb-data-workflow.mlvv.workers.dev> |
-| **Archive API** | 78 REST endpoints — run locally, see `archive/API.md` |
+| **Live Web App** | [mlbb-almanac.pages.dev](https://mlbb-almanac.pages.dev) |
+| **Worker API &amp; KV** | [mlbb-data-workflow.mlvv.workers.dev](https://mlbb-data-workflow.mlvv.workers.dev) |
+| **Archive API Docs** | 78 REST endpoints — run locally via `archive/API.md` |
+| **Brand System** | [`docs/brand/identity.md`](docs/brand/identity.md) · [`docs/brand/board.html`](docs/brand/board.html) |
 
-### The routes
+---
 
-`/` is the hero list — the page you land on. The top bar (desktop) and the
-bottom bar (mobile) put **Heroes first, Meta second**: the hero list is the
-daily work, the meta summary is the reference.
+## The Routes
 
-| Route | What it answers |
+Navigation follows daily workflow priority: **Heroes first, Meta second**. Routing uses clean History API paths (no `#` hashes), and filter, sort, search, draft, loadout, and compare states live directly inside URL query parameters so every view is shareable.
+
+### Live Meta
+
+| Route | Purpose |
 |---|---|
-| `/` `/heroes` **Heroes** | Who is strong right now — rates, tier, trend, last patch note. Cards or a sortable table; filters for role, lane and damage type. |
-| `/meta` **Meta** | Where the game stands right now: current patch, four headline numbers, win rate per role, who rose and fell, the latest balance notes, and the esports calendar. |
-| `/movers` **Movers** | Who moved in the last 1 / 7 / 30 days, with a settable delta threshold. |
-| `/patches` **Patches** | Every patch version since 2016, with a per-patch breakdown of what kind of change it carried. |
-| `/patches/<version>` | One patch: what changed, per hero and per item, with the old value next to the new one, plus any MLBB Hub article on that version. |
-| `/patch-notes` **Patch Notes** | Patch notes written by MLBB Hub, linked to the archive version they cover. |
-| `/items` **Items** | The 104-item shop: category, gold cost, build path, unique passive, and the change log for each item. |
-| `/draft` **Draft** | A 5v5 draft simulator: 5 picks + 5 bans per team, four phases, live composition warnings, and counter suggestions. The draft lives in the URL, so a link is a draft. |
-| `/builder` **Builder** | A 6-slot build calculator: pick a hero, six items, a battle spell and an emblem set, and see the gold cost, the combined stat bonuses, the 40% cooldown-reduction cap, and a warning when two items share the same unique passive. The loadout lives in the URL. |
-| `/compare` **Compare** | Two heroes side by side (win/pick/ban rate, tier, role, lane, damage type, counter relationship) or one hero's balance history across two patch versions. The comparison lives in the URL. |
-| `/data` **Data** | Live dataset status and snapshot history, the archive (13 reference tables, 5 documents), and the API catalogue. |
+| `/` &nbsp;`/heroes` | **Hero Index** — Win/pick/ban rate, tier, delta, and latest patch tag. Uniform card grid or sortable table with compact rank, window, role, lane, and damage filters. |
+| `/heroes/<slug>` | **Hero Profile** — Three tabs: **Overview** (KPIs, rank breakdown, skills), **Balance history** (semantic buff/nerf diff + `UNVERIFIED` flags), and **Patch vs meta** (timeline chart). |
+| `/meta` | **Meta Snapshot** — Current patch strip, four headline KPIs, role win-rate bars with a `50%` baseline marker, rising/falling movers, latest balance changes, and esports schedule. |
+| `/movers` | **Meta Movers** — Daily/7d/30d risers and fallers with a configurable delta threshold and summary counts. |
 
-A hero's page has three tabs: **Overview**, **Balance history** (from the
-archive), and **Patch vs meta** — win/pick/ban over time with every patch
-that touched the hero marked on the same axis.
+### Archive &amp; Database
 
-Every page that has a picture to share has one: `/heroes/<slug>/og`,
-`/draft/og`, `/builder/og` and `/compare/og` return a real **1200x630 PNG**
-(WhatsApp, Telegram and Discord do not render SVG), and the page's
-`og:` / `twitter:` tags are injected server-side with absolute URLs, because
-social crawlers do not run JavaScript.
+| Route | Purpose |
+|---|---|
+| `/patches` | **Patch Index** — Latest patch pinned on top with all 87+ historical versions and change-type breakdowns. |
+| `/patches/<version>` | **Patch Detail** — Per-hero, per-item, and system changes with semantic `Old → New` diffs (buff green, nerf red, rework/adjust gold) plus linked MLBB Hub articles. |
+| `/patch-notes` | **Patch Notes** — External context articles from MLBB Hub mapped back to archive versions. |
+| `/items` | **Item Catalogue** — All 104 items in cards or sortable table: gold cost, build-path chips, unique passives, and per-item patch history. |
+| `/data` | **Dataset &amp; API Status** — Live crawl status, licenses, snapshot history, archive stats, 13 reference lookup tables, 5 documents, and grouped API catalogue. |
 
-Routing is by path, not by hash, so every page has its own URL. Filter state
-(rank, sort, search, role/lane/damage, card vs table) lives in the query
-string too — every view can be shared, and the browser back button works.
+### Interactive Tools
 
-## Layout
+| Route | Purpose |
+|---|---|
+| `/draft` | **5v5 Draft Simulator** — Competitive 20-step order (`Ban 1 → Pick 1 → Ban 2 → Pick 2`), numbered `P1–P5` picks &amp; `B1–B5` bans per team, composition warnings, and counter suggestions. |
+| `/builder` | **6-Slot Build Calculator** — Hero, 6 items, battle spell &amp; emblem set with combined stat bars, visual **40% CDR cap meter**, gold breakdown, and unique-passive overlap warnings. |
+| `/compare` | **Hero &amp; Patch Compare** — Dual-bar **Hero A (Cyan) vs Hero B (Gold)** comparison matrix with counter lookup, or **Patch Time-Machine** between any two versions. |
 
+> **Server-Side Share Cards (`1200×630 PNG`)**
+> Shareable routes expose real PNG previews at `/og/site`, `/heroes/<slug>/og`, `/draft/og`, `/builder/og`, and `/compare/og`. Meta tags (`og:*` / `twitter:*`) are injected server-side by Pages middleware so WhatsApp, Telegram, and Discord render crisp cards without running JavaScript.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Sources["Sources"]
+    A["archive/*.csv<br/>(87 patches, 133 heroes, 104 items)"]
+    B["MLBBDex Mirror<br/>(CC BY-SA 4.0)"]
+    C["MLBB Hub & PandaScore"]
+  end
+
+  subgraph Pipeline["Build & Edge Pipeline"]
+    D["live/tools/build_archive.py<br/>Static JSON compiler"]
+    E["Cloudflare Worker<br/>KV + Daily Cron (02:00 UTC)"]
+    F["packages/shared<br/>Tier maths & hero keys"]
+  end
+
+  subgraph Edge["Delivery"]
+    G["Cloudflare Pages<br/>React 19 + Vite + OG Middleware"]
+  end
+
+  A --> D --> G
+  B --> E
+  C --> E
+  F --> E
+  F --> G
+  E --> G
 ```
-archive/            Patch history, heroes, items, references  (was mlbb-historical-database)
-  api/              FastAPI - 78 endpoints, static JSON mirror
+
+### Repository Layout
+
+```text
+archive/            Patch history, heroes, items, references (formerly mlbb-historical-database)
+  api/              FastAPI service — 78 endpoints + static JSON mirror
   scripts/          update_data.py (daily updater), build_api_artifacts.py
   tests/            pytest suite
   *.csv             patch_index, hero_changes, item_changes, hero_master, items_master
-  references/       13 lookup tables
+  references/       13 static lookup tables
   images/           734 sourced images
 
-live/               Worker + web app  (was mlbb-data-workflow)
-  web/              React + Vite - the site
-  worker/           Cloudflare Worker: KV, the API, daily 02:00 UTC cron
-  pages/            Pages Functions - proxies /api/*, /audio/*, the OG card
-  tools/            dev-server.mjs (mock API), build_archive.py (archive -> JSON)
-  tests/            smoke_test_v2.py (103 checks), production_check.py (live check)
+live/               Worker + web client (formerly mlbb-data-workflow)
+  web/              React 19 + TypeScript + Vite 7 + Tailwind v4
+  worker/           Cloudflare Worker: KV storage, API, daily 02:00 UTC cron
+  pages/            Pages Functions: /api/* proxy, /audio/*, server-side SEO & OG PNGs
+  tools/            dev-server.mjs (mock API), build_archive.py (CSV → static JSON)
+  tests/            smoke_test_v2.py (Playwright E2E), production_check.py (live probe)
 
-packages/shared/    Code shared by worker and web (tier maths, types, hero keys)
-docs/               Brand identity, architecture notes
+packages/shared/    Shared tier formulas, types, and canonical hero-key logic
+docs/               Brand identity, visual board, and architecture notes
 ```
 
-## Schedules
+---
 
-Three clocks drive the site, and they are deliberately hours apart so a
-failed run has time to be caught before it is published.
+## Daily Schedules
 
-| Clock | When | What it does |
+Three staggered UTC clocks run independently so issues are caught before readers see them:
+
+| Clock | Time (UTC) | Responsibility |
 |---|---|---|
-| `auto-update` (GitHub Action) | 18:00 UTC daily | re-scrapes the archive datasets and commits `[auto-update]` |
-| Worker cron | 02:00 UTC daily | refreshes the live dataset into KV and takes the day's snapshot |
-| `QA Production` (GitHub Action) | 03:00 UTC daily | probes both live URLs, an hour after the refresh |
+| `auto-update` (GitHub Actions) | `18:00` daily | Re-scrapes archive datasets and commits `[auto-update]` |
+| Cloudflare Worker Cron | `02:00` daily | Refreshes live hero stats in KV and records the daily snapshot |
+| `QA Production` (GitHub Actions) | `03:00` daily | Probes both live URLs in headless Chromium one hour after refresh |
 
-## How the two layers meet
+---
 
-```
-archive/*.csv ──> live/tools/build_archive.py ──> live/web/public/archive/*.json
-                                                          │
-                    MLBBDex mirror ──> Worker (KV) ───────┴──> Pages Functions ──> Browser
-```
-
-The archive lives in the same repository, so the site can compile it into
-static JSON during the build. No second API to host, no sync job, no chance
-of the history and the live data drifting apart.
+## Run Locally
 
 ```bash
-cd live && python3 tools/build_archive.py    # archive/*.csv -> web/public/archive/
-```
-
-## Run it locally
-
-```bash
-# 1. archive -> JSON
+# 1. Compile archive CSVs into static JSON for the web app
 cd live && python3 tools/build_archive.py
 
-# 2. build the site
-cd web && npm install && npm run build
+# 2. Install dependencies and build the frontend
+cd web && npm ci && npm run build
 
-# 3. serve it with a mock of the Worker API (no Cloudflare needed)
+# 3. Serve the built site with the local mock Worker API (no Cloudflare account needed)
 cd .. && node --experimental-strip-types --import ./worker/tests/register-ts.mjs \
-    tools/dev-server.mjs 5178
+  tools/dev-server.mjs 5178
 ```
 
-## Check it
+---
+
+## Verification
+
+Every layer uses the test runner built for it:
 
 ```bash
-cd live
-python3 tests/smoke_test_v2.py                                        # 103 checks, browser
-QA_BASE=https://mlbb-almanac.pages.dev python3 tests/production_check.py   # live check
-cd ../archive && python3 -m pytest tests/ -q                           # archive suite (21)
+# Web unit & DOM tests (vitest + jsdom — 133 checks)
+cd live/web && npm test
 
-cd live/web && npm test            # 128 checks - component + DOM (vitest)
-npm test                            # 54 checks - shared + pages (vitest, root)
-cd live/worker && npm test          # 25 checks - worker (node --test)
+# Shared packages & Pages Functions (vitest — root)
+npm test
+
+# Cloudflare Worker (node --test)
+cd live/worker && npm test
+
+# Archive Python test suite (pytest)
+cd archive && python3 -m pytest tests/ -q
+
+# End-to-end browser smoke test (Playwright + Chromium)
+cd live && python3 tests/smoke_test_v2.py
+
+# Live production probe
+cd live && QA_BASE=https://mlbb-almanac.pages.dev python3 tests/production_check.py
 ```
 
-Three test runners, each where it belongs: the browser tests drive a real
-Chromium, the web tests use jsdom, and the worker tests run on the edge
-runtime's own test harness.
+### CI Workflows
 
-## CI
-
-| Workflow | When | What |
+| Workflow | Trigger | Purpose |
 |---|---|---|
-| `auto-update` | cron 18:00 UTC | refresh the archive datasets, commit `[auto-update]` |
-| `QA Site` | every push | worker tests, web tests, shared/pages tests, typecheck, build, 95-check smoke test |
-| `QA Production` | cron 03:00 UTC | probe against both live URLs |
-| `Deploy Pages` | push | `live/` -> Cloudflare Pages (functions + static assets) |
-| `Deploy Worker + Site` | push | `live/worker` -> Cloudflare Workers |
+| `auto-update` | Daily `18:00 UTC` | Refresh archive datasets and push `[auto-update]` |
+| `QA Site` | Every push | Worker, web, shared/pages tests, typecheck, build, and Playwright smoke test |
+| `QA Production` | Daily `03:00 UTC` &amp; push | End-to-end checks against live Cloudflare URLs |
+| `Deploy Pages` | Push to `main` | Deploy `live/` to Cloudflare Pages (Functions + assets) |
+| `Deploy Worker + Site` | Push to `main` | Deploy `live/worker` to Cloudflare Workers |
 
-Required secrets on the repository: `CLOUDFLARE_API_TOKEN`,
-`CLOUDFLARE_ACCOUNT_ID`, `PANDASCORE_API_TOKEN` (tournament data) and
-`REFRESH_API_TOKEN` (the manual refresh endpoint). The last one guards
-`POST /api/refresh`, which writes to KV - without it the endpoint stays
-closed (503) rather than open.
+**Repository secrets:** `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `PANDASCORE_API_TOKEN` (optional tournament feed), and `REFRESH_API_TOKEN` (guards `POST /api/refresh`; returns `503` if unset). Both Cloudflare deploy workflows share one concurrency group (`cloudflare-deploy`) to avoid API rate-limit collisions (`10429`).
 
-Both Cloudflare deploys share one concurrency group (`cloudflare-deploy`) —
-two deploys at once trip the API rate limit (code 10429).
+---
 
-## Brand
+## Brand Identity
 
-The wordmark is folded-paper origami in gold and silver, drawn as polygons:
-`docs/brand/assets/mlbb-a.svg`. It reads as one line of type, so the site
-header needs no separate wordmark text beside it. The 12-cell mark stays as
-the small icon — favicon, PWA icon, app tile — because origami does not
-survive 16px.
+<img src="docs/brand/assets/mark.svg" alt="Almanac 12-cell mark" width="28" align="left" />
 
-Identity, palette, voice and taglines live in
-[`docs/brand/identity.md`](docs/brand/identity.md); the visual board is
-[`docs/brand/board.html`](docs/brand/board.html).
+The primary **origami `MLBB-A` wordmark** pairs gold (`#F3C65F` / `#D49B27` / `#B47B14`) and silver (`#F8FAFC` / `#E2E8F0` / `#CBD5E1` / `#94A3B8`) folded polygons. For small sizes (favicon, PWA icon, app tile), the **12-cell almanac table mark** keeps one bottom-right cell lit in electric cyan (`#00E5FF`) to represent *"the latest entry"*.
 
-## Data, sources, honesty
+| Token | Hex | Role |
+|---|---|---|
+| Base | `#0B0F1A` | Primary background |
+| Surface 1 / 2 | `#111726` / `#1A2236` | Cards, panels, table headers |
+| Hairline | `#222C42` / `#2F3C57` | Structural borders &amp; dividers |
+| Cyan | `#00E5FF` | Live data, active state, Hero A |
+| Gold | `#F5C518` | Tier badges, patch tags, decisions, Hero B |
+| Emerald / Coral | `#3DDC97` / `#FF5C6C` | Buff &amp; rising / Nerf &amp; falling |
 
-- Live rates come from the [MLBBDex mirror](https://github.com/achedon12/mlbb)
-  (CC BY-SA 4.0 via Mobile Legends Wiki).
-- Every archive row carries its own source URL; values that could not be
-  cross-verified are flagged `UNVERIFIED` in-band rather than smoothed over.
-- The live site is the only place the two are combined, so nothing here has
-  to be trusted twice.
-- Not affiliated with Moonton.
+Full specification: [`docs/brand/identity.md`](docs/brand/identity.md) · Interactive board: [`docs/brand/board.html`](docs/brand/board.html).
 
-## Related repositories
+---
 
-Both were consolidated into this one and are now **archived** (read-only).
-Their workflows no longer run, so an old push cannot overwrite the live site
-and the two repos cannot drift apart from the monorepo again.
+## Data, Honesty &amp; Disclaimer
 
-- [`mlbb-data-workflow`](https://github.com/ryujin-hue/mlbb-data-workflow) — archived; now `live/`
-- [`mlbb-historical-database`](https://github.com/ryujin-hue/mlbb-historical-database) — archived; now `archive/`
+- Live ranked metrics are sourced from the [MLBBDex mirror](https://github.com/achedon12/mlbb) (`CC BY-SA 4.0` via Mobile Legends Wiki).
+- Every archive row links to its original source URL; values that could not be cross-verified are explicitly tagged `UNVERIFIED` rather than smoothed over.
+- Missing upstream data is surfaced honestly (`Data unavailable`) instead of displaying placeholder numbers.
+- **Not affiliated with Moonton.**
+
+## Related Repositories
+
+Both legacy repositories were consolidated into this monorepo and are now **archived (read-only)**:
+
+- [`mlbb-data-workflow`](https://github.com/ryujin-hue/mlbb-data-workflow) → now `live/`
+- [`mlbb-historical-database`](https://github.com/ryujin-hue/mlbb-historical-database) → now `archive/`
 
 ## License
 
-- **Source code:** Licensed under the [MIT License](LICENSE).
-- **Datasets & documentation (`archive/`, `docs/`):** Licensed under [CC BY-SA 4.0](LICENSE-DATA).
+- **Source code:** [MIT License](LICENSE)
+- **Datasets &amp; documentation (`archive/`, `docs/`):** [CC BY-SA 4.0](LICENSE-DATA)
