@@ -3428,6 +3428,49 @@ a:focus-visible {
   padding: 2px 6px;
   font-size: 0.6rem;
 }
+.adv-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xs);
+  background: var(--surface2);
+  color: var(--silver);
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.adv-status--fresh {
+  border-color: color-mix(in srgb, var(--rise) 55%, var(--border));
+  color: var(--rise);
+  background: color-mix(in srgb, var(--rise) 10%, var(--surface));
+}
+.adv-status--cached {
+  border-color: color-mix(in srgb, var(--live) 48%, var(--border));
+  color: var(--live);
+  background: color-mix(in srgb, var(--live) 9%, var(--surface));
+}
+.adv-status--manual {
+  border-color: color-mix(in srgb, var(--archive) 58%, var(--border));
+  color: var(--gold-soft);
+  background: color-mix(in srgb, var(--archive) 12%, var(--surface));
+}
+.adv-status--stale {
+  border-color: color-mix(in srgb, var(--fall) 52%, var(--border));
+  color: var(--fall);
+  background: color-mix(in srgb, var(--fall) 10%, var(--surface));
+}
+.adv-banner--stale {
+  border-color: color-mix(in srgb, var(--fall) 45%, var(--border));
+  border-left-color: var(--fall);
+  background: color-mix(in srgb, var(--fall) 8%, var(--surface));
+}
+.adv-banner--stale .adv-banner__icon {
+  color: var(--fall);
+}
 .adv-version {
   font-size: 0.72rem;
   font-weight: 700;

@@ -276,10 +276,20 @@ export function applyOfficialRankOverlay(
       rated_heroes: rated.length,
       avg_win_rate: Math.round(avgWr * 100) / 100,
       most_banned: mostBanned
-        ? { id: mostBanned.id, name: mostBanned.name, value: mostBanned.stats?.ban_rate ?? 0 }
+        ? {
+            id: mostBanned.id,
+            name: mostBanned.name,
+            value: mostBanned.stats?.ban_rate ?? 0,
+            win_rate: mostBanned.stats?.win_rate ?? null,
+          }
         : payload.manifest.rates_summary.most_banned,
       most_picked: mostPicked
-        ? { id: mostPicked.id, name: mostPicked.name, value: mostPicked.stats?.pick_rate ?? 0 }
+        ? {
+            id: mostPicked.id,
+            name: mostPicked.name,
+            value: mostPicked.stats?.pick_rate ?? 0,
+            win_rate: mostPicked.stats?.win_rate ?? null,
+          }
         : payload.manifest.rates_summary.most_picked,
     };
   }

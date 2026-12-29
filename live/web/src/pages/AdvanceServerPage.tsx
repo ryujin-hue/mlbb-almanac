@@ -41,6 +41,28 @@ const KIND_LABELS: Record<AdvanceEntryKind, string> = {
   system: 'Sistem',
 };
 
+function dataStatusMeta(
+  status: string | undefined,
+  isManual: boolean | undefined,
+  isStale: boolean | undefined
+): { label: string; tone: 'fresh' | 'cached' | 'manual' | 'stale' | 'unavailable' } {
+  if (status === 'manual' || isManual) return { label: 'MANUAL ADMIN', tone: 'manual' };
+  if (status === 'stale' || isStale) return { label: 'DATA LAPUK', tone: 'stale' };
+  if (status === 'fresh') return { label: 'DATA BAHARU', tone: 'fresh' };
+  if (status === 'cached') return { label: 'CACHE', tone: 'cached' };
+  return { label: 'BELUM TERSEDIA', tone: 'unavailable' };
+}
+
+function isBlockedText(text: string | undefined | null): boolean {
+  if (!text) return false;
+  const lower = text.toLowerCase();
+  return (
+    lower.includes('blocked by network security') ||
+    lower.includes('<!doctype html') ||
+    lower.includes('<html')
+  );
+}
+
 export function AdvanceServerPage() {
   const { advanceServer, advanceServerStatus, heroes, reload } = useAlmanac();
   const [heroParam, setHeroParam] = useQueryParam('hero', '');
@@ -104,6 +126,20 @@ export function AdvanceServerPage() {
     advanceServer?.post_url && /^https?:\/\//i.test(advanceServer.post_url)
       ? advanceServer.post_url
       : null;
+  const statusBadge = dataStatusMeta(
+    advanceServer?.data_status,
+    advanceServer?.is_manual,
+    advanceServer?.is_stale
+  );
+  const safeExcerpt =
+    advanceServer?.raw_excerpt && !isBlockedText(advanceServer.raw_excerpt)
+      ? advanceServer.raw_excerpt
+      : null;
+  const isFallback = advanceServer?.source_type === 'mlbb_official_fallback';
+  const showStaleNotice = Boolean(
+    advanceServer?.available && (advanceServer.data_status === 'stale' || advanceServer.is_stale)
+  );
+  const missingSecretsList = advanceServer?.missing_secrets ?? [];
 
   return (
     <div className="page page--advance">
@@ -114,12 +150,15 @@ export function AdvanceServerPage() {
               <Icon name="warning" size={12} />
               EXPERIMENTAL / BELUM RASMI
             </span>
+            {advanceServer ? (
+              <span className={`adv-status adv-status--${statusBadge.tone}`}>
+                {statusBadge.label}
+              </span>
+            ) : null}
             {advanceServer?.patch_version ? (
               <span className="adv-version mono">Patch {advanceServer.patch_version}</span>
             ) : null}
-            {advanceServer?.is_manual ? (
-              <span className="tag">Manual Admin</span>
-            ) : null}
+            {isFallback ? <span className="tag">Fallback Rasmi</span> : null}
           </div>
           <h1 className="pagehead__title">Advance Server</h1>
           <p className="pagehead__sub">
@@ -129,17 +168,23 @@ export function AdvanceServerPage() {
         </div>
       </header>
 
-      <div className="adv-banner" role="alert">
+      <div className={`adv-banner${showStaleNotice ? ' adv-banner--stale' : ''}`} role="alert">
         <Icon name="warning" size={16} className="adv-banner__icon" />
         <div className="adv-banner__body">
-          <strong>Data Ujian Advance Server — Bukan Meta Rasmi.</strong>{' '}
+          <strong>
+            {showStaleNotice
+              ? 'Memaparkan Data Simpanan Lapuk — '
+              : 'Data Ujian Advance Server — Bukan Meta Rasmi. '}
+          </strong>
+          {advanceServer?.source ? `Sumber: ${advanceServer.source}. ` : ''}
           {advanceServer?.date ? `Tarikh nota: ${advanceServer.date}. ` : ''}
           {advanceServer?.fetched_at
-            ? `Disegerakkan ${formatDateTime(advanceServer.fetched_at)} UTC. `
+            ? `Kemas kini terakhir: ${formatDateTime(advanceServer.fetched_at)} UTC. `
             : ''}
+          {showStaleNotice && advanceServer?.message ? `${advanceServer.message} ` : ''}
           {safePostUrl ? (
             <a href={safePostUrl} target="_blank" rel="noreferrer noopener">
-              Buka sumber Reddit →
+              Buka sumber →
             </a>
           ) : null}
         </div>
@@ -164,12 +209,20 @@ export function AdvanceServerPage() {
         </>
       ) : advanceServerStatus === 'error' || !advanceServer?.available ? (
         <ErrorState
-          title="Advance Server belum tersedia"
-          detail={
-            advanceServer?.message ??
-            'Suapan Reddit JSON tidak dapat diakses buat masa ini. Pentadbir boleh menghantar nota patch mentah melalui POST /api/advance-server/manual.'
+          title={
+            advanceServer?.last_error_code === 'missing_credentials'
+              ? 'Reddit OAuth belum dikonfigurasi'
+              : 'Advance Server belum tersedia'
           }
-          source={advanceServer?.source ?? 'Reddit r/MobileLegendsGame'}
+          detail={
+            advanceServer?.last_error_code === 'missing_credentials'
+              ? `Tetapkan Cloudflare Worker Secrets (${missingSecretsList.join(', ') || 'REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET'}) untuk mengaktifkan suapan Reddit OAuth rasmi, atau hantar nota patch mentah melalui POST /api/advance-server/manual.`
+              : (isBlockedText(advanceServer?.message)
+                  ? 'Permintaan sumber disekat oleh keselamatan rangkaian. Gunakan sandaran manual pentadbir sementara isu diselesaikan.'
+                  : (advanceServer?.message ??
+                    'Suapan Reddit OAuth tidak dapat diakses buat masa ini. Pentadbir boleh menghantar nota patch mentah melalui POST /api/advance-server/manual.'))
+          }
+          source={advanceServer?.source ?? 'Reddit OAuth API (r/MobileLegendsGame)'}
           sourceUrl={advanceServer?.source_url}
           onRetry={reload}
         />
@@ -246,9 +299,9 @@ export function AdvanceServerPage() {
           </div>
 
           {filtered.length === 0 ? (
-            changes.length === 0 && advanceServer.raw_excerpt ? (
+            changes.length === 0 && safeExcerpt ? (
               <Panel title={advanceServer.title ?? 'Ringkasan Advance Server'}>
-                <p className="adv-raw">{advanceServer.raw_excerpt}</p>
+                <p className="adv-raw">{safeExcerpt}</p>
               </Panel>
             ) : (
               <EmptyState

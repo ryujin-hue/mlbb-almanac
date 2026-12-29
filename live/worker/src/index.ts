@@ -27,10 +27,13 @@ import {
   REDDIT_ADVANCE_URL,
   fetchAdvanceServerNotes,
   isAdvanceServerStale,
+  markPayloadStatus,
   parseAdvancePatchNotes,
   readAdvanceServer,
+  readOfficialAdvanceFallback,
   writeAdvanceServer,
 } from './lib/advance-server';
+import { resolveRedditOAuthConfig } from './lib/reddit-oauth';
 import { fetchTournaments, readTournaments, writeTournaments } from './lib/tournaments';
 import { authorizeRefresh } from './lib/refresh-auth';
 import { buildHeroTrend, counterEdgesOf } from './lib/hero-trend';
@@ -324,40 +327,67 @@ async function refreshPatchNotes(env: Env): Promise<void> {
 }
 
 /**
- * Nota patch Advance Server daripada Reddit JSON (di bawah kunci KV berasingan
- * `advance_server_latest`), atau tampalan manual pentadbir.
+ * Nota patch Advance Server melalui Reddit OAuth2 API (kunci KV berasingan
+ * `advance_server_latest`), dengan sandaran cache terakhir yang sah,
+ * artikel rasmi MLBB Hub Advance (jika ada), atau input manual pentadbir.
  */
 async function handleGetAdvanceServer(request: Request, env: Env): Promise<Response> {
+  const oauth = resolveRedditOAuthConfig(env);
   const cached = await readAdvanceServer(env.MLBB_KV);
 
+  // Data manual segar atau cache masih segar -> layan terus tanpa hubungi Reddit.
   if (cached && cached.available && !isAdvanceServerStale(cached)) {
-    return jsonResponse(cached, 200, request, env, {
-      'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=1800',
-    });
+    const status = cached.is_manual ? 'manual' : 'cached';
+    return jsonResponse(
+      markPayloadStatus(cached, status, {
+        oauth_configured: oauth.configured,
+        ...(oauth.missingSecrets.length ? { missing_secrets: oauth.missingSecrets } : {}),
+      }),
+      200,
+      request,
+      env,
+      { 'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=1800' }
+    );
   }
 
-  if (cached && cached.available) {
-    void refreshAdvanceServer(env).catch(() => undefined);
-    return jsonResponse(cached, 200, request, env, {
-      'Cache-Control': 'public, max-age=180, s-maxage=180',
-    });
-  }
-
-  try {
-    const fresh = await fetchAdvanceServerNotes();
-    if (fresh.available) {
-      await writeAdvanceServer(env.MLBB_KV, fresh);
+  // Jika kredensial Reddit OAuth belum dikonfigurasi, jangan buat permintaan
+  // tanpa pengesahan ke Reddit. Kekalkan cache terakhir yang sah (stale)
+  // atau cuba sandaran rasmi MLBB Hub daripada KV.
+  if (!oauth.configured) {
+    if (cached && cached.available) {
+      return jsonResponse(
+        markPayloadStatus(cached, cached.is_manual ? 'manual' : 'stale', {
+          oauth_configured: false,
+          missing_secrets: oauth.missingSecrets,
+          last_error_code: 'missing_credentials',
+          message:
+            'Kredensial Reddit OAuth belum dikonfigurasi. Memaparkan data simpanan terakhir yang sah.',
+        }),
+        200,
+        request,
+        env,
+        { 'Cache-Control': 'public, max-age=180, s-maxage=180' }
+      );
     }
-    return jsonResponse(fresh, 200, request, env, {
-      'Cache-Control': fresh.available ? 'public, max-age=300' : 'no-store',
-    });
-  } catch (error) {
+
+    const fallback = await readOfficialAdvanceFallback(env.MLBB_KV, false, oauth.missingSecrets);
+    if (fallback) {
+      return jsonResponse(fallback, 200, request, env, {
+        'Cache-Control': 'public, max-age=300, s-maxage=300',
+      });
+    }
+
     return jsonResponse(
       {
         available: false,
         experimental: true,
-        source: 'Reddit r/MobileLegendsGame',
+        source: 'Reddit OAuth API (r/MobileLegendsGame)',
         source_url: REDDIT_ADVANCE_URL,
+        source_type: 'none',
+        data_status: 'unavailable',
+        oauth_configured: false,
+        missing_secrets: oauth.missingSecrets,
+        is_stale: false,
         fetched_at: new Date().toISOString(),
         patch_version: null,
         date: null,
@@ -367,8 +397,98 @@ async function handleGetAdvanceServer(request: Request, env: Env): Promise<Respo
         count: 0,
         changes: [],
         recent_posts: [],
+        last_error_code: 'missing_credentials',
+        retry_after_seconds: null,
+        reason: 'missing_credentials',
+        message: `Kredensial Reddit OAuth belum dikonfigurasi (${oauth.missingSecrets.join(', ')}). Gunakan POST /api/advance-server/manual sebagai sandaran sementara.`,
+      },
+      200,
+      request,
+      env,
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
+  try {
+    const fresh = await fetchAdvanceServerNotes(env, env.MLBB_KV);
+    if (fresh.available) {
+      await writeAdvanceServer(env.MLBB_KV, fresh);
+      return jsonResponse(markPayloadStatus(fresh, 'fresh'), 200, request, env, {
+        'Cache-Control': 'public, max-age=300, s-maxage=300',
+      });
+    }
+
+    // Reddit OAuth gagal atau tiada pos baharu: JANGAN timpa cache sah.
+    if (cached && cached.available) {
+      return jsonResponse(
+        markPayloadStatus(cached, cached.is_manual ? 'manual' : 'stale', {
+          oauth_configured: true,
+          last_error_code: fresh.last_error_code ?? 'upstream_error',
+          retry_after_seconds: fresh.retry_after_seconds ?? null,
+          message: `${fresh.message ?? 'Reddit OAuth tidak tersedia.'} Memaparkan data simpanan terakhir yang sah.`,
+        }),
+        200,
+        request,
+        env,
+        { 'Cache-Control': 'public, max-age=120, s-maxage=120' }
+      );
+    }
+
+    const fallback = await readOfficialAdvanceFallback(env.MLBB_KV, true);
+    if (fallback) {
+      return jsonResponse(
+        markPayloadStatus(fallback, 'cached', {
+          last_error_code: fresh.last_error_code ?? null,
+          message: `${fresh.message ?? 'Reddit OAuth tidak tersedia.'} Menggunakan sandaran MLBB Hub.`,
+        }),
+        200,
+        request,
+        env,
+        { 'Cache-Control': 'public, max-age=180, s-maxage=180' }
+      );
+    }
+
+    return jsonResponse(fresh, 200, request, env, {
+      'Cache-Control': 'no-store',
+    });
+  } catch {
+    if (cached && cached.available) {
+      return jsonResponse(
+        markPayloadStatus(cached, cached.is_manual ? 'manual' : 'stale', {
+          oauth_configured: true,
+          last_error_code: 'upstream_error',
+          message: 'Reddit OAuth tidak dapat diakses. Memaparkan data simpanan terakhir yang sah.',
+        }),
+        200,
+        request,
+        env,
+        { 'Cache-Control': 'no-store' }
+      );
+    }
+
+    return jsonResponse(
+      {
+        available: false,
+        experimental: true,
+        source: 'Reddit OAuth API (r/MobileLegendsGame)',
+        source_url: REDDIT_ADVANCE_URL,
+        source_type: 'none',
+        data_status: 'unavailable',
+        oauth_configured: true,
+        is_stale: false,
+        fetched_at: new Date().toISOString(),
+        patch_version: null,
+        date: null,
+        title: null,
+        post_url: null,
+        is_manual: false,
+        count: 0,
+        changes: [],
+        recent_posts: [],
+        last_error_code: 'upstream_error',
+        retry_after_seconds: null,
         reason: 'upstream_error',
-        message: String(error).slice(0, 180),
+        message: 'Ralat tidak dijangka semasa menghubungi Reddit OAuth API.',
       },
       200,
       request,
@@ -379,9 +499,11 @@ async function handleGetAdvanceServer(request: Request, env: Env): Promise<Respo
 }
 
 async function refreshAdvanceServer(env: Env): Promise<void> {
+  const oauth = resolveRedditOAuthConfig(env);
+  if (!oauth.configured) return;
   const current = await readAdvanceServer(env.MLBB_KV);
-  if (current?.is_manual && !isAdvanceServerStale(current)) return;
-  const fresh = await fetchAdvanceServerNotes();
+  if (current && !isAdvanceServerStale(current)) return;
+  const fresh = await fetchAdvanceServerNotes(env, env.MLBB_KV);
   if (fresh.available) await writeAdvanceServer(env.MLBB_KV, fresh);
 }
 
@@ -447,13 +569,30 @@ async function handleManualAdvanceServer(request: Request, env: Env): Promise<Re
     );
   }
 
+  const oauth = resolveRedditOAuthConfig(env);
   const parsed = parseAdvancePatchNotes(rawText, {
     title: title ?? 'Advance Server Patch Notes (Manual)',
     version,
     date,
     isManual: true,
     source: 'Manual Input (Admin)',
+    sourceType: 'manual_admin',
+    dataStatus: 'manual',
+    oauthConfigured: oauth.configured,
   });
+
+  if (!parsed.available) {
+    return jsonResponse(
+      {
+        error: parsed.last_error_code ?? 'invalid_notes',
+        message: parsed.message ?? 'Teks nota patch tidak sah atau kelihatan seperti halaman sekatan.',
+      },
+      400,
+      request,
+      env,
+      { 'Cache-Control': 'no-store' }
+    );
+  }
 
   await writeAdvanceServer(env.MLBB_KV, parsed);
 

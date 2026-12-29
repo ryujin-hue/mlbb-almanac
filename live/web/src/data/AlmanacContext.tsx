@@ -56,6 +56,12 @@ export interface PatchNotesPayload {
 
 export type AdvanceCategory = 'BUFF' | 'NERF' | 'ADJUST' | 'REVAMP' | 'NEW';
 export type AdvanceEntryKind = 'hero' | 'item' | 'system';
+export type AdvanceDataStatus = 'fresh' | 'cached' | 'manual' | 'stale' | 'unavailable';
+export type AdvanceSourceType =
+  | 'reddit_oauth'
+  | 'manual_admin'
+  | 'mlbb_official_fallback'
+  | 'none';
 
 export interface AdvanceServerChange {
   name: string;
@@ -78,6 +84,11 @@ export interface AdvanceServerPayload {
   experimental: true;
   source: string;
   source_url: string;
+  source_type?: AdvanceSourceType;
+  data_status?: AdvanceDataStatus;
+  oauth_configured?: boolean;
+  missing_secrets?: string[];
+  is_stale?: boolean;
   fetched_at: string;
   patch_version: string | null;
   date: string | null;
@@ -88,6 +99,8 @@ export interface AdvanceServerPayload {
   changes: AdvanceServerChange[];
   recent_posts: AdvancePostMeta[];
   raw_excerpt?: string;
+  last_error_code?: string | null;
+  retry_after_seconds?: number | null;
   reason?: string;
   message?: string;
 }

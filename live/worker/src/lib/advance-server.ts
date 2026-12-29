@@ -1,27 +1,45 @@
 /**
  * MLBB Advance Server Patch Notes pipeline.
  *
- * Sumber automatik: suapan JSON awam Reddit r/MobileLegendsGame.
- *   https://www.reddit.com/r/MobileLegendsGame/search.json?q=Patch+Notes+Adv.+Server&restrict_sr=on&sort=new&limit=5
+ * Sumber automatik (rasmi): Reddit OAuth2 API melalui `oauth.reddit.com`.
+ *   GET https://oauth.reddit.com/r/MobileLegendsGame/search?q=Patch+Notes+Adv.+Server&restrict_sr=on&sort=new&limit=5&raw_json=1
+ *
+ * Sandaran boleh disahkan:
+ *   1. Cache terakhir yang sah di Cloudflare KV (`advance_server_latest`)
+ *   2. Input manual pentadbir melalui `POST /api/advance-server/manual`
+ *   3. Artikel `/patch-notes/advance/` daripada cache `mlbb:patch-notes:v3:latest`
+ *      (MLBB Hub — jika ada)
  *
  * Disimpan secara berasingan dalam KV di bawah kunci `advance_server_latest`
  * supaya tidak bercampur dengan statistik Original Server.
- *
- * Turut menyediakan parser tulen `parseAdvancePatchNotes` yang digunakan oleh
- * endpoint sandaran manual `POST /api/advance-server/manual`.
  */
+import type { Env } from '../types';
+import { readPatchNotes } from './patch-notes';
+import {
+  REDDIT_OAUTH_BASE,
+  fetchRedditOAuthJson,
+  isBlockedPayloadText,
+  resolveRedditOAuthConfig,
+  type RedditErrorCode,
+  type RequestOptions,
+} from './reddit-oauth';
 
 export const ADVANCE_SERVER_KEY = 'advance_server_latest';
 export const ADVANCE_SERVER_MAX_AGE_SECONDS = 60 * 60 * 4;
-export const REDDIT_ADVANCE_URL =
-  'https://www.reddit.com/r/MobileLegendsGame/search.json?q=Patch+Notes+Adv.+Server&restrict_sr=on&sort=new&limit=5';
+export const ADVANCE_MANUAL_MAX_AGE_SECONDS = 60 * 60 * 24;
 
-/** User-Agent tersuai yang sah mengikut garis panduan API Reddit. */
-export const REDDIT_USER_AGENT =
-  'web:mlbb-almanac:v2.0 (by /u/mlbb-almanac-bot; +https://mlbb-almanac.pages.dev)';
+export const REDDIT_ADVANCE_PATH =
+  '/r/MobileLegendsGame/search?q=Patch+Notes+Adv.+Server&restrict_sr=on&sort=new&limit=5&raw_json=1';
+export const REDDIT_ADVANCE_URL = `${REDDIT_OAUTH_BASE}${REDDIT_ADVANCE_PATH}`;
 
 export type AdvanceCategory = 'BUFF' | 'NERF' | 'ADJUST' | 'REVAMP' | 'NEW';
 export type AdvanceEntryKind = 'hero' | 'item' | 'system';
+export type AdvanceDataStatus = 'fresh' | 'cached' | 'manual' | 'stale' | 'unavailable';
+export type AdvanceSourceType =
+  | 'reddit_oauth'
+  | 'manual_admin'
+  | 'mlbb_official_fallback'
+  | 'none';
 
 export interface AdvanceServerChange {
   name: string;
@@ -44,6 +62,11 @@ export interface AdvanceServerPayload {
   experimental: true;
   source: string;
   source_url: string;
+  source_type: AdvanceSourceType;
+  data_status: AdvanceDataStatus;
+  oauth_configured: boolean;
+  missing_secrets?: string[];
+  is_stale?: boolean;
   fetched_at: string;
   patch_version: string | null;
   date: string | null;
@@ -54,6 +77,8 @@ export interface AdvanceServerPayload {
   changes: AdvanceServerChange[];
   recent_posts: AdvancePostMeta[];
   raw_excerpt?: string;
+  last_error_code?: RedditErrorCode | 'no_posts' | 'blocked_content' | null;
+  retry_after_seconds?: number | null;
   reason?: string;
   message?: string;
 }
@@ -107,7 +132,6 @@ export function detectAdvanceCategory(text: string): AdvanceCategory {
     return 'ADJUST';
   }
 
-  // Inferensi lembut berdasarkan kata kerja utama
   const upHits = (
     raw.match(/\b(increased?|improved?|raised?|enhanced?|higher|boosted?|now restores?)\b/gi) ??
     []
@@ -125,7 +149,10 @@ function cleanEntryName(raw: string): string {
     .replace(/^#{1,6}\s*/, '')
     .replace(/^[-*•]+\s*/, '')
     .replace(/^\d+[.)]\s*/, '')
-    .replace(/\s*[\[(](?:↑|↓|~|▲|▼|≈|buff(?:ed)?|nerf(?:ed)?|adjust(?:ed)?|revamp(?:ed)?|rework(?:ed)?|new)[\])]\s*/gi, ' ')
+    .replace(
+      /\s*[\[(](?:↑|↓|~|▲|▼|≈|buff(?:ed)?|nerf(?:ed)?|adjust(?:ed)?|revamp(?:ed)?|rework(?:ed)?|new)[\])]\s*/gi,
+      ' '
+    )
     .replace(/^(?:new\s+hero|new\s+item|hero|item)\s*[:—-]\s*/i, '')
     .replace(/[:—-]\s*$/, '')
     .replace(/\s+/g, ' ')
@@ -171,7 +198,6 @@ function looksLikeEntryHeader(rawLine: string, cleanLine: string): boolean {
   if (!cleanLine || cleanLine.length < 2 || cleanLine.length > 72) return false;
   if (isIgnoredHeading(cleanLine)) return false;
 
-  // Penanda eksplisit seperti "(↑)", "(↓)", "(~)", "[BUFF]", "[NERF]", "[REVAMP]", "[NEW]"
   if (
     /[\[(]\s*(?:↑|↓|~|▲|▼|≈|buff(?:ed)?|nerf(?:ed)?|adjust(?:ed)?|revamp(?:ed)?|rework(?:ed)?|new)\s*[\])]/i.test(
       rawLine
@@ -180,13 +206,8 @@ function looksLikeEntryHeader(rawLine: string, cleanLine: string): boolean {
     return true;
   }
 
-  // Heading markdown: "### Alucard" atau "## **Fanny**"
   if (/^#{2,5}\s+/.test(rawLine.trim())) return true;
-
-  // Bold header berdiri sendiri: "**Lancelot**" atau "**Blade of Despair** — Adjusted"
   if (/^\*\*[^*]{2,42}\*\*(?:\s*[:—-].{0,24})?$/.test(rawLine.trim())) return true;
-
-  // Header pendek bergaya "Alucard:" atau "Hero Name (Revamped)"
   if (/^[A-Z][A-Za-z0-9'’.\- ]{1,30}(?:\s*:\s*$)/.test(cleanLine)) return true;
 
   return false;
@@ -216,6 +237,9 @@ export interface ParseAdvanceOptions {
   postUrl?: string | null;
   source?: string;
   sourceUrl?: string;
+  sourceType?: AdvanceSourceType;
+  dataStatus?: AdvanceDataStatus;
+  oauthConfigured?: boolean;
   isManual?: boolean;
   recentPosts?: AdvancePostMeta[];
   createdUtcSeconds?: number | null;
@@ -223,7 +247,8 @@ export interface ParseAdvanceOptions {
 
 /**
  * Penghurai teks nota patch Advance Server kepada JSON berstruktur.
- * Selamat terhadap variasi markdown Reddit dan tampalan teks mentah dari dalam permainan.
+ * Menolak teks HTML / halaman sekatan rangkaian supaya tidak pernah dipaparkan
+ * sebagai nota patch.
  */
 export function parseAdvancePatchNotes(
   rawText: string,
@@ -231,6 +256,35 @@ export function parseAdvancePatchNotes(
 ): AdvanceServerPayload {
   const text = (rawText || '').replace(/\r\n/g, '\n').trim();
   const title = options.title?.trim() || null;
+  const sourceType: AdvanceSourceType =
+    options.sourceType ?? (options.isManual ? 'manual_admin' : 'reddit_oauth');
+  const dataStatus: AdvanceDataStatus =
+    options.dataStatus ?? (options.isManual ? 'manual' : 'fresh');
+
+  if (isBlockedPayloadText(text) || (title && isBlockedPayloadText(title))) {
+    return {
+      available: false,
+      experimental: true,
+      source: options.source ?? 'Reddit OAuth API (r/MobileLegendsGame)',
+      source_url: options.sourceUrl ?? options.postUrl ?? REDDIT_ADVANCE_URL,
+      source_type: sourceType,
+      data_status: 'unavailable',
+      oauth_configured: Boolean(options.oauthConfigured),
+      fetched_at: new Date().toISOString(),
+      patch_version: null,
+      date: null,
+      title: null,
+      post_url: null,
+      is_manual: Boolean(options.isManual),
+      count: 0,
+      changes: [],
+      recent_posts: options.recentPosts ?? [],
+      last_error_code: 'blocked_content',
+      reason: 'blocked_content',
+      message: 'Kandungan sumber kelihatan seperti halaman sekatan rangkaian dan tidak dipaparkan.',
+    };
+  }
+
   const fallbackIso =
     options.createdUtcSeconds && Number.isFinite(options.createdUtcSeconds)
       ? new Date(options.createdUtcSeconds * 1000).toISOString()
@@ -260,7 +314,11 @@ export function parseAdvancePatchNotes(
     const cleanName = current.name;
     const bodyText = current.lines.join(' ');
     const combined = `${current.rawHeader} ${bodyText}`.trim();
-    if (cleanName && cleanName.length >= 2 && (current.lines.length > 0 || /[\[(]/.test(current.rawHeader))) {
+    if (
+      cleanName &&
+      cleanName.length >= 2 &&
+      (current.lines.length > 0 || /[\[(]/.test(current.rawHeader))
+    ) {
       const category = detectAdvanceCategory(combined);
       const summary = current.lines[0] ? current.lines[0].slice(0, 220) : `${category} adjustment`;
       const slug = slugifyName(cleanName);
@@ -297,7 +355,6 @@ export function parseAdvancePatchNotes(
 
     if (looksLikeEntryHeader(trimmed, clean)) {
       const candidateName = cleanEntryName(trimmed);
-      // Jangan treat baris skill panjang seperti "Passive — Deals 120%..." sebagai nama hero
       const isSkillSubline =
         Boolean(current) &&
         /^(?:passive|skill\s*\d|s\d|ultimate|ult|1st|2nd|3rd|4th|attribute|base\s+stat|basic\s+attack|unique\s+passive|unique\s+active)\b/i.test(
@@ -311,7 +368,6 @@ export function parseAdvancePatchNotes(
           kind: section,
           lines: [],
         };
-        // Jika baris header turut ada nota selepas ':' atau '—' di hujung
         const inlineMatch = clean.match(/[:—]\s+(.{8,})$/);
         if (inlineMatch?.[1]) {
           current.lines.push(inlineMatch[1].trim());
@@ -329,7 +385,6 @@ export function parseAdvancePatchNotes(
   }
   flush();
 
-  // Deduplikasi mengikut (kind, slug) sambil kekalkan entri yang lebih terperinci
   const byKey = new Map<string, AdvanceServerChange>();
   for (const change of changes) {
     const key = `${change.kind}:${change.slug}`;
@@ -343,8 +398,14 @@ export function parseAdvancePatchNotes(
   return {
     available: uniqueChanges.length > 0 || text.length > 20,
     experimental: true,
-    source: options.source ?? (options.isManual ? 'Manual Input (Admin)' : 'Reddit r/MobileLegendsGame'),
+    source:
+      options.source ??
+      (options.isManual ? 'Manual Input (Admin)' : 'Reddit OAuth API (r/MobileLegendsGame)'),
     source_url: options.sourceUrl ?? options.postUrl ?? REDDIT_ADVANCE_URL,
+    source_type: sourceType,
+    data_status: dataStatus,
+    oauth_configured: Boolean(options.oauthConfigured),
+    is_stale: false,
     fetched_at: new Date().toISOString(),
     patch_version: patchVersion,
     date,
@@ -355,6 +416,8 @@ export function parseAdvancePatchNotes(
     changes: uniqueChanges,
     recent_posts: options.recentPosts ?? [],
     raw_excerpt: stripMarkdown(text).slice(0, 600),
+    last_error_code: null,
+    retry_after_seconds: null,
   };
 }
 
@@ -374,94 +437,189 @@ interface RedditListing {
   };
 }
 
-/** Tarik nota patch Advance Server terkini daripada suapan JSON Reddit. */
-export async function fetchAdvanceServerNotes(timeoutMs = 10000): Promise<AdvanceServerPayload> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
+function buildUnavailablePayload(params: {
+  oauthConfigured: boolean;
+  missingSecrets?: string[];
+  code: RedditErrorCode | 'no_posts';
+  message: string;
+  retryAfterSeconds?: number | null;
+}): AdvanceServerPayload {
+  return {
+    available: false,
+    experimental: true,
+    source: 'Reddit OAuth API (r/MobileLegendsGame)',
+    source_url: REDDIT_ADVANCE_URL,
+    source_type: 'none',
+    data_status: 'unavailable',
+    oauth_configured: params.oauthConfigured,
+    ...(params.missingSecrets?.length ? { missing_secrets: params.missingSecrets } : {}),
+    is_stale: false,
+    fetched_at: new Date().toISOString(),
+    patch_version: null,
+    date: null,
+    title: null,
+    post_url: null,
+    is_manual: false,
+    count: 0,
+    changes: [],
+    recent_posts: [],
+    last_error_code: params.code,
+    retry_after_seconds: params.retryAfterSeconds ?? null,
+    reason: params.code,
+    message: params.message,
+  };
+}
 
-  try {
-    const response = await fetch(REDDIT_ADVANCE_URL, {
-      method: 'GET',
-      headers: {
-        'User-Agent': REDDIT_USER_AGENT,
-        Accept: 'application/json',
-        'Accept-Language': 'en-US,en;q=0.9',
-      },
-      signal: controller.signal,
+/**
+ * Tarik nota patch Advance Server terkini menggunakan Reddit OAuth2 API rasmi.
+ * Tiada permintaan tanpa pengesahan ke `www.reddit.com`.
+ */
+export async function fetchAdvanceServerNotes(
+  env: Env,
+  kv?: KVNamespace,
+  options: RequestOptions = {}
+): Promise<AdvanceServerPayload> {
+  const config = resolveRedditOAuthConfig(env);
+  if (!config.configured) {
+    return buildUnavailablePayload({
+      oauthConfigured: false,
+      missingSecrets: config.missingSecrets,
+      code: 'missing_credentials',
+      message: `Kredensial Reddit OAuth belum dikonfigurasi pada Cloudflare Worker Secrets (${config.missingSecrets.join(', ')}). Gunakan POST /api/advance-server/manual sebagai sandaran sementara.`,
     });
-
-    if (!response.ok) {
-      throw new Error(`Reddit HTTP ${response.status}`);
-    }
-
-    const listing = (await response.json()) as RedditListing;
-    const children = listing.data?.children ?? [];
-    const posts = children
-      .map((child) => child.data)
-      .filter((data): data is NonNullable<typeof data> => Boolean(data?.title));
-
-    const recentPosts: AdvancePostMeta[] = posts.map((post) => ({
-      title: post.title ?? '',
-      version: VERSION_RE.exec(post.title ?? '')?.[1] ?? null,
-      date:
-        post.created_utc && Number.isFinite(post.created_utc)
-          ? new Date(post.created_utc * 1000).toISOString().slice(0, 10)
-          : null,
-      url: post.permalink ? `https://www.reddit.com${post.permalink}` : post.url ?? REDDIT_ADVANCE_URL,
-    }));
-
-    // Utamakan pos yang mempunyai teks selftext nota patch
-    const chosen = posts.find((post) => (post.selftext ?? '').trim().length > 80) ?? posts[0];
-    if (!chosen) {
-      return {
-        available: false,
-        experimental: true,
-        source: 'Reddit r/MobileLegendsGame',
-        source_url: REDDIT_ADVANCE_URL,
-        fetched_at: new Date().toISOString(),
-        patch_version: null,
-        date: null,
-        title: null,
-        post_url: null,
-        is_manual: false,
-        count: 0,
-        changes: [],
-        recent_posts: recentPosts,
-        reason: 'no_posts',
-        message: 'Tiada nota patch Advance Server ditemui dalam carian Reddit terkini.',
-      };
-    }
-
-    const postUrl = chosen.permalink
-      ? `https://www.reddit.com${chosen.permalink}`
-      : chosen.url ?? REDDIT_ADVANCE_URL;
-
-    return parseAdvancePatchNotes(chosen.selftext ?? '', {
-      title: chosen.title ?? null,
-      postUrl,
-      source: 'Reddit r/MobileLegendsGame',
-      sourceUrl: postUrl,
-      isManual: false,
-      recentPosts,
-      createdUtcSeconds: chosen.created_utc ?? null,
-    });
-  } finally {
-    clearTimeout(timer);
   }
+
+  const result = await fetchRedditOAuthJson<RedditListing>(REDDIT_ADVANCE_PATH, env, kv, options);
+  if (!result.ok) {
+    return buildUnavailablePayload({
+      oauthConfigured: true,
+      code: result.code,
+      message: result.message,
+      retryAfterSeconds: result.retryAfterSeconds,
+    });
+  }
+
+  const children = result.data.data?.children ?? [];
+  const posts = children
+    .map((child) => child.data)
+    .filter((data): data is NonNullable<typeof data> => Boolean(data?.title));
+
+  const recentPosts: AdvancePostMeta[] = posts.map((post) => ({
+    title: post.title ?? '',
+    version: VERSION_RE.exec(post.title ?? '')?.[1] ?? null,
+    date:
+      post.created_utc && Number.isFinite(post.created_utc)
+        ? new Date(post.created_utc * 1000).toISOString().slice(0, 10)
+        : null,
+    url: post.permalink
+      ? `https://www.reddit.com${post.permalink}`
+      : post.url ?? 'https://www.reddit.com/r/MobileLegendsGame/',
+  }));
+
+  const chosen = posts.find((post) => (post.selftext ?? '').trim().length > 80) ?? posts[0];
+  if (!chosen) {
+    return {
+      ...buildUnavailablePayload({
+        oauthConfigured: true,
+        code: 'no_posts',
+        message: 'Tiada nota patch Advance Server ditemui dalam carian Reddit OAuth terkini.',
+      }),
+      recent_posts: recentPosts,
+    };
+  }
+
+  const postUrl = chosen.permalink
+    ? `https://www.reddit.com${chosen.permalink}`
+    : chosen.url ?? 'https://www.reddit.com/r/MobileLegendsGame/';
+
+  return parseAdvancePatchNotes(chosen.selftext ?? '', {
+    title: chosen.title ?? null,
+    postUrl,
+    source: 'Reddit OAuth API (r/MobileLegendsGame)',
+    sourceUrl: postUrl,
+    sourceType: 'reddit_oauth',
+    dataStatus: 'fresh',
+    oauthConfigured: true,
+    isManual: false,
+    recentPosts,
+    createdUtcSeconds: chosen.created_utc ?? null,
+  });
+}
+
+/**
+ * Sandaran rasmi sekunder: semak sama ada cache `mlbb:patch-notes:v3:latest`
+ * mengandungi artikel `/patch-notes/advance/` daripada MLBB Hub (tiada permintaan
+ * rangkaian tambahan).
+ */
+export async function readOfficialAdvanceFallback(
+  kv?: KVNamespace,
+  oauthConfigured = false,
+  missingSecrets?: string[]
+): Promise<AdvanceServerPayload | null> {
+  const notes = await readPatchNotes(kv);
+  if (!notes?.available || !notes.articles?.length) return null;
+
+  const advanceArticle = notes.articles.find(
+    (article) =>
+      /\/patch-notes\/advance\//i.test(article.url) || /adv(?:ance)?\.?\s*server/i.test(article.title)
+  );
+  if (!advanceArticle) return null;
+
+  const body = (advanceArticle.blocks ?? [])
+    .map((block) => (block.kind === 'h' ? `### ${block.text}` : block.text))
+    .join('\n');
+  if (!body.trim()) return null;
+
+  const parsed = parseAdvancePatchNotes(body, {
+    title: advanceArticle.title,
+    version: advanceArticle.version,
+    date: advanceArticle.published_at ? advanceArticle.published_at.slice(0, 10) : null,
+    postUrl: advanceArticle.url,
+    source: 'MLBB Hub (Advance Server Fallback)',
+    sourceUrl: advanceArticle.url,
+    sourceType: 'mlbb_official_fallback',
+    dataStatus: 'cached',
+    oauthConfigured,
+    isManual: false,
+  });
+  if (!parsed.available) return null;
+  if (missingSecrets?.length) parsed.missing_secrets = missingSecrets;
+  return parsed;
+}
+
+/**
+ * Himpunkan respons akhir dengan mengekalkan data cache terakhir yang sah
+ * apabila Reddit OAuth gagal atau belum dikonfigurasi.
+ */
+export function markPayloadStatus(
+  payload: AdvanceServerPayload,
+  status: AdvanceDataStatus,
+  overrides: Partial<AdvanceServerPayload> = {}
+): AdvanceServerPayload {
+  return {
+    ...payload,
+    data_status: status,
+    is_stale: status === 'stale',
+    ...overrides,
+  };
 }
 
 export async function readAdvanceServer(
   kv?: KVNamespace
 ): Promise<AdvanceServerPayload | null> {
   if (!kv) return null;
-  return (await kv.get<AdvanceServerPayload>(ADVANCE_SERVER_KEY, 'json')) ?? null;
+  const cached = (await kv.get<AdvanceServerPayload>(ADVANCE_SERVER_KEY, 'json')) ?? null;
+  if (!cached || !cached.available) return null;
+  // Jangan pulangkan cache lama yang mengandungi halaman sekatan Reddit
+  if (cached.raw_excerpt && isBlockedPayloadText(cached.raw_excerpt)) return null;
+  return cached;
 }
 
 export async function writeAdvanceServer(
   kv: KVNamespace | undefined,
   payload: AdvanceServerPayload
 ): Promise<void> {
-  if (!kv) return;
+  if (!kv || !payload.available) return;
   await kv.put(ADVANCE_SERVER_KEY, JSON.stringify(payload), {
     expirationTtl: 60 * 60 * 24 * 14,
   });
@@ -469,9 +627,8 @@ export async function writeAdvanceServer(
 
 export function isAdvanceServerStale(payload: AdvanceServerPayload | null): boolean {
   if (!payload || !payload.fetched_at) return true;
-  // Data manual disimpan segar selama 24 jam supaya tidak ditimpa serta-merta oleh pos Reddit lama
   const maxAgeMs = payload.is_manual
-    ? 24 * 60 * 60 * 1000
+    ? ADVANCE_MANUAL_MAX_AGE_SECONDS * 1000
     : ADVANCE_SERVER_MAX_AGE_SECONDS * 1000;
   const age = Date.now() - new Date(payload.fetched_at).getTime();
   return !Number.isFinite(age) || age > maxAgeMs;

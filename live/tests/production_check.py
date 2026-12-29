@@ -236,12 +236,29 @@ def main() -> int:
             str(nav_links),
         )
 
-        # 1d. Advance Server
+        # 1d. Advance Server (UI + API contract + zero secret leaks)
+        adv_api = get_json(f"{BASE}/api/advance-server")
+        ck(
+            "API /api/advance-server: experimental=true",
+            isinstance(adv_api, dict) and adv_api.get("experimental") is True,
+            str(adv_api.get("last_error_code")) if isinstance(adv_api, dict) else "invalid",
+        )
+        ck(
+            "API /api/advance-server: tiada kebocoran token",
+            isinstance(adv_api, dict)
+            and "access_token" not in adv_api
+            and "client_secret" not in adv_api
+            and "refresh_token" not in adv_api,
+        )
         body = load("/advance-server", wait=".pagehead__title")
         ck("Advance Server: halaman dipapar", "Advance Server" in body)
         ck(
             "Advance Server: lencana amaran eksperimental",
             "EXPERIMENTAL / BELUM RASMI" in body,
+        )
+        ck(
+            "Advance Server: tiada teks sekatan Reddit mentah",
+            "blocked by network security" not in body.lower(),
         )
 
         # 2. Meta (halaman ringkasan)
