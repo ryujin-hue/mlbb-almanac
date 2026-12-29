@@ -29,19 +29,6 @@ export interface Env {
    * `available: false` dengan sebab, bukan ralat 500.
    */
   PANDASCORE_API_TOKEN?: string;
-  /**
-   * Kredensial rasmi Reddit OAuth2 untuk suapan Advance Server (Worker Secrets).
-   * Jangan sesekali hardcode dalam kod atau wrangler.jsonc / wrangler.toml.
-   *
-   * - `REDDIT_CLIENT_ID`: ID aplikasi daripada https://www.reddit.com/prefs/apps
-   * - `REDDIT_CLIENT_SECRET`: secret aplikasi OAuth Reddit
-   * - `REDDIT_REFRESH_TOKEN`: (opsyenal) jika guna grant_type=refresh_token
-   * - `REDDIT_USER_AGENT`: (opsyenal) override User-Agent rasmi aplikasi
-   */
-  REDDIT_CLIENT_ID?: string;
-  REDDIT_CLIENT_SECRET?: string;
-  REDDIT_REFRESH_TOKEN?: string;
-  REDDIT_USER_AGENT?: string;
 }
 
 export interface SourceEntry {

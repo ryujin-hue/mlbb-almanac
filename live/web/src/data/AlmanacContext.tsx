@@ -58,7 +58,7 @@ export type AdvanceCategory = 'BUFF' | 'NERF' | 'ADJUST' | 'REVAMP' | 'NEW';
 export type AdvanceEntryKind = 'hero' | 'item' | 'system';
 export type AdvanceDataStatus = 'fresh' | 'cached' | 'manual' | 'stale' | 'unavailable';
 export type AdvanceSourceType =
-  | 'reddit_oauth'
+  | 'mlbbhub_advance'
   | 'manual_admin'
   | 'mlbb_official_fallback'
   | 'none';
@@ -86,8 +86,6 @@ export interface AdvanceServerPayload {
   source_url: string;
   source_type?: AdvanceSourceType;
   data_status?: AdvanceDataStatus;
-  oauth_configured?: boolean;
-  missing_secrets?: string[];
   is_stale?: boolean;
   fetched_at: string;
   patch_version: string | null;
@@ -100,7 +98,6 @@ export interface AdvanceServerPayload {
   recent_posts: AdvancePostMeta[];
   raw_excerpt?: string;
   last_error_code?: string | null;
-  retry_after_seconds?: number | null;
   reason?: string;
   message?: string;
 }
@@ -346,7 +343,7 @@ export function AlmanacProvider({ children }: { children: ReactNode }) {
     };
   }, [nonce]);
 
-  // Advance Server (Reddit JSON / input manual admin) - diasingkan daripada Original Server.
+  // Advance Server (MLBB Hub / input manual admin) - diasingkan daripada Original Server.
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;

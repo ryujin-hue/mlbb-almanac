@@ -54,8 +54,8 @@ Most Mobile Legends references split historical patch notes from live ranked sta
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <strong>Advance Server Feed</strong><br />
-      Experimental patch notes pulled from Reddit JSON (plus admin webhook fallback) under an isolated KV key with hero-level badges.
+      <strong>Advance Server &amp; Skins</strong><br />
+      Experimental patch notes from MLBB Hub (<code>/patch-notes/advanced/</code>, isolated KV + admin webhook), MLBBDex skin calendar, and manual skin survey tracker.
     </td>
     <td width="50%" valign="top">
       <strong>Server-Side Share Cards</strong><br />
@@ -78,6 +78,7 @@ Clean History API routing with URL query state — every filter, sort, view mode
 | **Archive** | `/patches` · `/patches/<version>` | Full patch index with per-hero, per-item & system `Old → New` diffs |
 | | `/patch-notes` · `/items` · `/data` | Linked MLBB Hub notes, 104-item catalogue & dataset health/source explorer |
 | **Experimental** | `/advance-server` | Advance Server patch notes (`BUFF`/`NERF`/`ADJUST`/`REVAMP`/`NEW`) isolated from live stats |
+| **Cosmetics** | `/skins` | MLBBDex skin release calendar, active events & admin-curated in-game skin survey tracker |
 
 ---
 

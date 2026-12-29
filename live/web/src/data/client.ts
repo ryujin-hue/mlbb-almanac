@@ -131,6 +131,8 @@ export const API = {
   meta: () => '/api/meta',
   patchNotes: () => '/api/patch-notes',
   advanceServer: () => '/api/advance-server',
+  skins: () => '/api/skins',
+  skinSurveys: () => '/api/skin-surveys',
   tournaments: () => '/api/tournaments',
 } as const;
 

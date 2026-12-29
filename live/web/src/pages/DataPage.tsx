@@ -41,7 +41,9 @@ const API_GROUPS: ApiGroup[] = [
     note: 'Sumber luar, diproksikan oleh Worker dan dicache di KV.',
     endpoints: [
       { path: '/api/patch-notes', desc: 'Artikel patch notes daripada MLBB Hub, dikemas kini harian' },
-      { path: '/api/advance-server', desc: 'Nota patch eksperimental Advance Server (Reddit JSON / KV berasingan)' },
+      { path: '/api/advance-server', desc: 'Nota patch eksperimental Advance Server (MLBB Hub / KV berasingan)' },
+      { path: '/api/skins', desc: 'Kalendar rilis skin & acara bulanan (MLBBDex API v1)' },
+      { path: '/api/skin-surveys', desc: 'Penjejak manual survey konsep skin dalam game' },
       { path: '/api/tournaments', desc: 'Turnamen MLBB yang akan datang (PandaScore)' },
     ],
   },

@@ -19,6 +19,7 @@ export const NAV_ITEMS = [
   { path: '/patch-notes', label: 'Patch Notes' },
   { path: '/advance-server', label: 'Advance Server' },
   { path: '/items', label: 'Items' },
+  { path: '/skins', label: 'Skins' },
   { path: '/data', label: 'Data' },
 ] as const;
 
@@ -50,6 +51,7 @@ const NAV_GROUPS: readonly {
     id: 'reference',
     items: [
       { path: '/items', label: 'Items' },
+      { path: '/skins', label: 'Skins' },
       { path: '/data', label: 'Data' },
     ],
   },
@@ -63,12 +65,13 @@ const DOCK_ITEMS = [
   { path: '/items', label: 'Items', icon: 'items', gold: true },
 ] as const;
 
-/** Item sekunder dalam drawer "More" (grid 2×2 seimbang). */
+/** Item sekunder dalam drawer "More". */
 const MORE_ITEMS = NAV_ITEMS.filter(
   (item) =>
     item.path === '/movers' ||
     item.path === '/patches' ||
     item.path === '/patch-notes' ||
+    item.path === '/skins' ||
     item.path === '/data'
 );
 
@@ -137,6 +140,12 @@ function NavIcon({ name, size = 20 }: { name: string; size?: number }) {
         <svg {...common}>
           <path d="M6 4h9l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" />
           <path d="M14 4v5h5M8 13h8M8 17h6" />
+        </svg>
+      );
+    case '/skins':
+      return (
+        <svg {...common}>
+          <path d="M12 3l2.6 5.3L20.5 9l-4.2 4.1 1 5.9L12 16.2 6.7 19l1-5.9L3.5 9l5.9-.7z" />
         </svg>
       );
     case '/data':

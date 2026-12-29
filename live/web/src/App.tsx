@@ -10,6 +10,7 @@ import { MoversPage } from './pages/MoversPage';
 import { PatchDetailPage } from './pages/PatchDetailPage';
 import { PatchesPage } from './pages/PatchesPage';
 import { PatchNotesPage } from './pages/PatchNotesPage';
+import { SkinsPage } from './pages/SkinsPage';
 import { formatDateTime, formatRelative } from './lib/format';
 import { Link, matchRoute, usePath, useScrollReset } from './router';
 
@@ -94,6 +95,8 @@ function Routes({ path }: { path: string }) {
       return <PatchNotesPage />;
     case 'advance-server':
       return <AdvanceServerPage />;
+    case 'skins':
+      return <SkinsPage />;
     case 'items':
       return (
         <ItemsPage
@@ -138,6 +141,7 @@ function Footer() {
             <Link to="/movers">Movers</Link>
             <Link to="/patches">Patches</Link>
             <Link to="/advance-server">Advance Server</Link>
+            <Link to="/skins">Skins</Link>
             <Link to="/items">Items</Link>
             <Link to="/data">Data</Link>
           </nav>

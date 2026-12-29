@@ -63,7 +63,8 @@ Kunci KV: `mlbb:dataset:latest`, `mlbb:meta:latest`, `mlbb:snap:*`,
 - **Carta patch vs meta** (tab ketiga detail hero): win/pick/ban merentas
   masa dengan setiap patch yang menyentuh hero dilukis pada paksi yang
   sama. Recharts dimuat secara lazy.
-- **Advance Server** (`/advance-server`): nota patch eksperimental daripada Reddit JSON (di bawah kunci KV `advance_server_latest`) dengan sandaran webhook admin `POST /api/advance-server/manual`.
+- **Advance Server** (`/advance-server`): nota patch eksperimental daripada MLBB Hub (`/patch-notes/advanced/`, di bawah kunci KV `advance_server_latest`) dengan sandaran webhook admin `POST /api/advance-server/manual`.
+- **Skins & Survey** (`/skins`): kalendar rilis skin & acara MLBBDex API v1 (`mlbb:skins:v1:latest`) serta penjejak manual survey skin (`mlbb:skin-surveys:v1:latest`, `POST/DELETE /api/skin-surveys/manual`).
 
 ## Cron dan snapshot
 

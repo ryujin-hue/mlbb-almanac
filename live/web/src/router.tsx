@@ -13,6 +13,7 @@
  *   /patches/:version  Detail patch
  *   /patch-notes       Patch notes daripada MLBB Hub
  *   /advance-server    Nota patch eksperimental Advance Server
+ *   /skins             Kalendar skin, acara & tracker survey skin
  *   /items             Katalog item
  *   /data              Data, sumber, snapshot
  *
@@ -86,6 +87,7 @@ export type RouteName =
   | 'patch'
   | 'patch-notes'
   | 'advance-server'
+  | 'skins'
   | 'items'
   | 'data';
 
@@ -112,6 +114,7 @@ export function matchRoute(path: string): Route {
   }
   if (segments[0] === 'patch-notes') return { name: 'patch-notes', params: {} };
   if (segments[0] === 'advance-server') return { name: 'advance-server', params: {} };
+  if (segments[0] === 'skins') return { name: 'skins', params: {} };
   if (segments[0] === 'items') return { name: 'items', params: {} };
   if (segments[0] === 'data') return { name: 'data', params: {} };
   return { name: 'heroes', params: {} };

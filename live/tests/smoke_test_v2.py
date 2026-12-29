@@ -128,8 +128,8 @@ def main() -> int:
                 ".topnav__link", "els => els.map(e => e.textContent.trim())"
             )
             ck(
-                "navigasi atas: 8 item",
-                len(nav_links) == 8,
+                "navigasi atas: 9 item",
+                len(nav_links) == 9,
                 str(nav_links),
             )
             ck(
@@ -142,6 +142,7 @@ def main() -> int:
                     "Patch Notes",
                     "Advance Server",
                     "Items",
+                    "Skins",
                     "Data",
                 ],
                 str(nav_links),

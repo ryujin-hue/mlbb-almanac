@@ -24,8 +24,6 @@ import {
   writePatchNotes,
 } from './lib/patch-notes';
 import {
-  REDDIT_ADVANCE_URL,
-  fetchAdvanceServerNotes,
   isAdvanceServerStale,
   markPayloadStatus,
   parseAdvancePatchNotes,
@@ -33,7 +31,17 @@ import {
   readOfficialAdvanceFallback,
   writeAdvanceServer,
 } from './lib/advance-server';
-import { resolveRedditOAuthConfig } from './lib/reddit-oauth';
+import { fetchMlbbHubAdvanceNotes } from './lib/mlbbhub-advance';
+import {
+  addSkinSurvey,
+  deleteSkinSurvey,
+  fetchSkinsAndEvents,
+  isSkinsCacheStale,
+  readSkinSurveys,
+  readSkinsCache,
+  validateSkinSurveyInput,
+  writeSkinsCache,
+} from './lib/skins';
 import { fetchTournaments, readTournaments, writeTournaments } from './lib/tournaments';
 import { authorizeRefresh } from './lib/refresh-auth';
 import { buildHeroTrend, counterEdgesOf } from './lib/hero-trend';
@@ -327,184 +335,241 @@ async function refreshPatchNotes(env: Env): Promise<void> {
 }
 
 /**
- * Nota patch Advance Server melalui Reddit OAuth2 API (kunci KV berasingan
- * `advance_server_latest`), dengan sandaran cache terakhir yang sah,
- * artikel rasmi MLBB Hub Advance (jika ada), atau input manual pentadbir.
+ * Nota patch Advance Server (kunci KV berasingan `advance_server_latest`).
+ *
+ * Keutamaan sumber:
+ *   1. Cache KV segar (manual 24j, automatik 4j)
+ *   2. MLBB Hub `/patch-notes/sitemap.xml` -> `/patch-notes/advanced/<version>`
+ *      (sumber utama tanpa kunci, mematuhi robots.txt)
+ *   3. Cache terakhir yang sah (`stale`) — tidak pernah ditimpa oleh ralat
+ *   4. Sandaran artikel `/patch-notes/advanced/` daripada `mlbb:patch-notes:v3:latest`
  */
 async function handleGetAdvanceServer(request: Request, env: Env): Promise<Response> {
-  const oauth = resolveRedditOAuthConfig(env);
   const cached = await readAdvanceServer(env.MLBB_KV);
 
-  // Data manual segar atau cache masih segar -> layan terus tanpa hubungi Reddit.
+  // Data manual segar atau cache masih segar -> layan terus tanpa hubungi upstream.
   if (cached && cached.available && !isAdvanceServerStale(cached)) {
     const status = cached.is_manual ? 'manual' : 'cached';
+    return jsonResponse(markPayloadStatus(cached, status), 200, request, env, {
+      'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=1800',
+    });
+  }
+
+  // 1) Sumber utama: MLBB Hub Advance Server (publik, tiada kunci diperlukan)
+  let hubErrorMessage: string | null = null;
+  try {
+    const hubFresh = await fetchMlbbHubAdvanceNotes();
+    if (hubFresh.available) {
+      await writeAdvanceServer(env.MLBB_KV, hubFresh);
+      return jsonResponse(markPayloadStatus(hubFresh, 'fresh'), 200, request, env, {
+        'Cache-Control': 'public, max-age=300, s-maxage=300',
+      });
+    }
+    hubErrorMessage = hubFresh.message ?? 'MLBB Hub Advance Server tidak tersedia.';
+  } catch (error) {
+    hubErrorMessage = `MLBB Hub ralat: ${String(error).slice(0, 120)}`;
+  }
+
+  // 2) Sumber langsung gagal: kekalkan cache sah (stale)
+  if (cached && cached.available) {
     return jsonResponse(
-      markPayloadStatus(cached, status, {
-        oauth_configured: oauth.configured,
-        ...(oauth.missingSecrets.length ? { missing_secrets: oauth.missingSecrets } : {}),
+      markPayloadStatus(cached, cached.is_manual ? 'manual' : 'stale', {
+        last_error_code: 'upstream_error',
+        message: `${hubErrorMessage ?? 'Sumber Advance Server tidak tersedia.'} Memaparkan data simpanan terakhir yang sah.`,
       }),
       200,
       request,
       env,
-      { 'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=1800' }
+      { 'Cache-Control': 'public, max-age=120, s-maxage=120' }
     );
   }
 
-  // Jika kredensial Reddit OAuth belum dikonfigurasi, jangan buat permintaan
-  // tanpa pengesahan ke Reddit. Kekalkan cache terakhir yang sah (stale)
-  // atau cuba sandaran rasmi MLBB Hub daripada KV.
-  if (!oauth.configured) {
-    if (cached && cached.available) {
-      return jsonResponse(
-        markPayloadStatus(cached, cached.is_manual ? 'manual' : 'stale', {
-          oauth_configured: false,
-          missing_secrets: oauth.missingSecrets,
-          last_error_code: 'missing_credentials',
-          message:
-            'Kredensial Reddit OAuth belum dikonfigurasi. Memaparkan data simpanan terakhir yang sah.',
-        }),
-        200,
-        request,
-        env,
-        { 'Cache-Control': 'public, max-age=180, s-maxage=180' }
-      );
-    }
-
-    const fallback = await readOfficialAdvanceFallback(env.MLBB_KV, false, oauth.missingSecrets);
-    if (fallback) {
-      return jsonResponse(fallback, 200, request, env, {
-        'Cache-Control': 'public, max-age=300, s-maxage=300',
-      });
-    }
-
+  // 3) Sandaran sekunder: artikel Advance daripada cache patch-notes sedia ada
+  const fallback = await readOfficialAdvanceFallback(env.MLBB_KV);
+  if (fallback) {
     return jsonResponse(
-      {
-        available: false,
-        experimental: true,
-        source: 'Reddit OAuth API (r/MobileLegendsGame)',
-        source_url: REDDIT_ADVANCE_URL,
-        source_type: 'none',
-        data_status: 'unavailable',
-        oauth_configured: false,
-        missing_secrets: oauth.missingSecrets,
-        is_stale: false,
-        fetched_at: new Date().toISOString(),
-        patch_version: null,
-        date: null,
-        title: null,
-        post_url: null,
-        is_manual: false,
-        count: 0,
-        changes: [],
-        recent_posts: [],
-        last_error_code: 'missing_credentials',
-        retry_after_seconds: null,
-        reason: 'missing_credentials',
-        message: `Kredensial Reddit OAuth belum dikonfigurasi (${oauth.missingSecrets.join(', ')}). Gunakan POST /api/advance-server/manual sebagai sandaran sementara.`,
-      },
+      markPayloadStatus(fallback, 'cached', {
+        message: `${hubErrorMessage ?? 'Sumber langsung tidak tersedia.'} Menggunakan sandaran cache MLBB Hub.`,
+      }),
       200,
       request,
       env,
-      { 'Cache-Control': 'no-store' }
+      { 'Cache-Control': 'public, max-age=180, s-maxage=180' }
     );
   }
 
-  try {
-    const fresh = await fetchAdvanceServerNotes(env, env.MLBB_KV);
-    if (fresh.available) {
-      await writeAdvanceServer(env.MLBB_KV, fresh);
-      return jsonResponse(markPayloadStatus(fresh, 'fresh'), 200, request, env, {
-        'Cache-Control': 'public, max-age=300, s-maxage=300',
-      });
-    }
-
-    // Reddit OAuth gagal atau tiada pos baharu: JANGAN timpa cache sah.
-    if (cached && cached.available) {
-      return jsonResponse(
-        markPayloadStatus(cached, cached.is_manual ? 'manual' : 'stale', {
-          oauth_configured: true,
-          last_error_code: fresh.last_error_code ?? 'upstream_error',
-          retry_after_seconds: fresh.retry_after_seconds ?? null,
-          message: `${fresh.message ?? 'Reddit OAuth tidak tersedia.'} Memaparkan data simpanan terakhir yang sah.`,
-        }),
-        200,
-        request,
-        env,
-        { 'Cache-Control': 'public, max-age=120, s-maxage=120' }
-      );
-    }
-
-    const fallback = await readOfficialAdvanceFallback(env.MLBB_KV, true);
-    if (fallback) {
-      return jsonResponse(
-        markPayloadStatus(fallback, 'cached', {
-          last_error_code: fresh.last_error_code ?? null,
-          message: `${fresh.message ?? 'Reddit OAuth tidak tersedia.'} Menggunakan sandaran MLBB Hub.`,
-        }),
-        200,
-        request,
-        env,
-        { 'Cache-Control': 'public, max-age=180, s-maxage=180' }
-      );
-    }
-
-    return jsonResponse(fresh, 200, request, env, {
-      'Cache-Control': 'no-store',
-    });
-  } catch {
-    if (cached && cached.available) {
-      return jsonResponse(
-        markPayloadStatus(cached, cached.is_manual ? 'manual' : 'stale', {
-          oauth_configured: true,
-          last_error_code: 'upstream_error',
-          message: 'Reddit OAuth tidak dapat diakses. Memaparkan data simpanan terakhir yang sah.',
-        }),
-        200,
-        request,
-        env,
-        { 'Cache-Control': 'no-store' }
-      );
-    }
-
-    return jsonResponse(
-      {
-        available: false,
-        experimental: true,
-        source: 'Reddit OAuth API (r/MobileLegendsGame)',
-        source_url: REDDIT_ADVANCE_URL,
-        source_type: 'none',
-        data_status: 'unavailable',
-        oauth_configured: true,
-        is_stale: false,
-        fetched_at: new Date().toISOString(),
-        patch_version: null,
-        date: null,
-        title: null,
-        post_url: null,
-        is_manual: false,
-        count: 0,
-        changes: [],
-        recent_posts: [],
-        last_error_code: 'upstream_error',
-        retry_after_seconds: null,
-        reason: 'upstream_error',
-        message: 'Ralat tidak dijangka semasa menghubungi Reddit OAuth API.',
-      },
-      200,
-      request,
-      env,
-      { 'Cache-Control': 'no-store' }
-    );
-  }
+  return jsonResponse(
+    {
+      available: false,
+      experimental: true,
+      source: 'MLBB Hub (mlbbhub.com)',
+      source_url: 'https://mlbbhub.com/patch-notes/sitemap.xml',
+      source_type: 'none',
+      data_status: 'unavailable',
+      is_stale: false,
+      fetched_at: new Date().toISOString(),
+      patch_version: null,
+      date: null,
+      title: null,
+      post_url: null,
+      is_manual: false,
+      count: 0,
+      changes: [],
+      recent_posts: [],
+      last_error_code: 'upstream_error',
+      reason: 'upstream_error',
+      message:
+        hubErrorMessage ??
+        'Nota patch Advance Server tidak dapat dicapai buat masa ini. Pentadbir boleh menghantar nota melalui POST /api/advance-server/manual.',
+    },
+    200,
+    request,
+    env,
+    { 'Cache-Control': 'no-store' }
+  );
 }
 
 async function refreshAdvanceServer(env: Env): Promise<void> {
-  const oauth = resolveRedditOAuthConfig(env);
-  if (!oauth.configured) return;
   const current = await readAdvanceServer(env.MLBB_KV);
   if (current && !isAdvanceServerStale(current)) return;
-  const fresh = await fetchAdvanceServerNotes(env, env.MLBB_KV);
-  if (fresh.available) await writeAdvanceServer(env.MLBB_KV, fresh);
+
+  const hubFresh = await fetchMlbbHubAdvanceNotes();
+  if (hubFresh.available) {
+    await writeAdvanceServer(env.MLBB_KV, hubFresh);
+  }
+}
+
+async function handleGetSkins(request: Request, env: Env): Promise<Response> {
+  const cached = await readSkinsCache(env.MLBB_KV);
+  if (cached && !isSkinsCacheStale(cached)) {
+    return jsonResponse(
+      { ...cached, data_status: 'cached', is_stale: false },
+      200,
+      request,
+      env,
+      { 'Cache-Control': 'public, max-age=600, s-maxage=600, stale-while-revalidate=3600' }
+    );
+  }
+
+  const fresh = await fetchSkinsAndEvents();
+  if (fresh.available) {
+    await writeSkinsCache(env.MLBB_KV, fresh);
+    return jsonResponse(fresh, 200, request, env, {
+      'Cache-Control': 'public, max-age=600, s-maxage=600',
+    });
+  }
+
+  if (cached) {
+    return jsonResponse(
+      {
+        ...cached,
+        data_status: 'stale',
+        is_stale: true,
+        message: `${fresh.message ?? 'MLBBDex tidak tersedia.'} Memaparkan data simpanan terakhir yang sah.`,
+      },
+      200,
+      request,
+      env,
+      { 'Cache-Control': 'public, max-age=180, s-maxage=180' }
+    );
+  }
+
+  return jsonResponse(fresh, 200, request, env, { 'Cache-Control': 'no-store' });
+}
+
+async function refreshSkins(env: Env): Promise<void> {
+  const cached = await readSkinsCache(env.MLBB_KV);
+  if (cached && !isSkinsCacheStale(cached)) return;
+  const fresh = await fetchSkinsAndEvents();
+  if (fresh.available) await writeSkinsCache(env.MLBB_KV, fresh);
+}
+
+async function handleGetSkinSurveys(request: Request, env: Env): Promise<Response> {
+  const payload = await readSkinSurveys(env.MLBB_KV);
+  return jsonResponse(payload, 200, request, env, {
+    'Cache-Control': 'no-store',
+  });
+}
+
+async function handlePostSkinSurvey(request: Request, env: Env): Promise<Response> {
+  const auth = authorizeRefresh(request, env);
+  if (!auth.ok) {
+    return jsonResponse(
+      { error: auth.error, message: auth.message },
+      auth.status,
+      request,
+      env,
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
+  let body: Record<string, unknown>;
+  try {
+    body = (await request.json()) as Record<string, unknown>;
+  } catch {
+    return jsonResponse(
+      { error: 'invalid_body', message: 'Badan JSON tidak sah.' },
+      400,
+      request,
+      env,
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
+  const validated = validateSkinSurveyInput(body);
+  if (!validated.ok) {
+    return jsonResponse(
+      { error: 'validation_error', message: validated.message },
+      400,
+      request,
+      env,
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
+  const updated = await addSkinSurvey(env.MLBB_KV, validated.entry);
+  return jsonResponse({ ok: true, entry: validated.entry, data: updated }, 200, request, env, {
+    'Cache-Control': 'no-store',
+  });
+}
+
+async function handleDeleteSkinSurvey(request: Request, env: Env): Promise<Response> {
+  const auth = authorizeRefresh(request, env);
+  if (!auth.ok) {
+    return jsonResponse(
+      { error: auth.error, message: auth.message },
+      auth.status,
+      request,
+      env,
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
+  const id = new URL(request.url).searchParams.get('id')?.trim() ?? '';
+  if (!id) {
+    return jsonResponse(
+      { error: 'missing_id', message: 'Parameter ?id= wajib disertakan.' },
+      400,
+      request,
+      env,
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
+  const result = await deleteSkinSurvey(env.MLBB_KV, id);
+  if (!result.deleted) {
+    return jsonResponse(
+      { error: 'not_found', message: `Survey "${id}" tidak ditemui.` },
+      404,
+      request,
+      env,
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
+  return jsonResponse({ ok: true, deleted: id, data: result.payload }, 200, request, env, {
+    'Cache-Control': 'no-store',
+  });
 }
 
 /**
@@ -569,7 +634,6 @@ async function handleManualAdvanceServer(request: Request, env: Env): Promise<Re
     );
   }
 
-  const oauth = resolveRedditOAuthConfig(env);
   const parsed = parseAdvancePatchNotes(rawText, {
     title: title ?? 'Advance Server Patch Notes (Manual)',
     version,
@@ -578,7 +642,6 @@ async function handleManualAdvanceServer(request: Request, env: Env): Promise<Re
     source: 'Manual Input (Admin)',
     sourceType: 'manual_admin',
     dataStatus: 'manual',
-    oauthConfigured: oauth.configured,
   });
 
   if (!parsed.available) {
@@ -1048,6 +1111,11 @@ async function handleScheduled(event: ScheduledEvent, env: Env): Promise<void> {
   } catch (error) {
     console.error('[scheduled] advance server refresh failed', error);
   }
+  try {
+    await refreshSkins(env);
+  } catch (error) {
+    console.error('[scheduled] skins refresh failed', error);
+  }
 }
 
 export default {
@@ -1116,6 +1184,36 @@ export default {
       );
     }
 
+    if (request.method === 'GET' && url.pathname === '/api/skins') {
+      return handleGetSkins(request, env);
+    }
+
+    if (request.method === 'GET' && url.pathname === '/api/skin-surveys') {
+      return handleGetSkinSurveys(request, env);
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/skin-surveys/manual') {
+      return handlePostSkinSurvey(request, env);
+    }
+
+    if (request.method === 'DELETE' && url.pathname === '/api/skin-surveys/manual') {
+      return handleDeleteSkinSurvey(request, env);
+    }
+
+    if (url.pathname === '/api/skin-surveys/manual') {
+      return jsonResponse(
+        {
+          error: 'method_not_allowed',
+          message:
+            'Guna POST atau DELETE /api/skin-surveys/manual dengan Authorization: Bearer <REFRESH_API_TOKEN>.',
+        },
+        405,
+        request,
+        env,
+        { Allow: 'POST, DELETE', 'Cache-Control': 'no-store' }
+      );
+    }
+
     if (request.method === 'GET' && url.pathname === '/api/tournaments') {
       return handleGetTournaments(request, env);
     }
@@ -1158,6 +1256,9 @@ export default {
           '/api/patch-notes',
           '/api/advance-server',
           '/api/advance-server/manual (POST, Bearer)',
+          '/api/skins',
+          '/api/skin-surveys',
+          '/api/skin-surveys/manual (POST/DELETE, Bearer)',
           '/api/tournaments',
           '/api/hero',
           '/api/hero-trend',

@@ -63,7 +63,8 @@ src/
 | `/movers` | hero yang naik / turun |
 | `/patches` `/patches/<version>` | senarai patch dan detail satu patch |
 | `/patch-notes` | artikel patch notes MLBB Hub |
-| `/advance-server` | nota patch eksperimental Advance Server (Reddit JSON / admin webhook) |
+| `/advance-server` | nota patch eksperimental Advance Server (MLBB Hub / admin webhook) |
+| `/skins` | kalendar skin, acara MLBBDex & penjejak manual survey skin |
 | `/items` | katalog 104 item |
 | `/data` | status dataset, snapshot, arkib, katalog API |
 | `/heroes/<slug>` | detail hero: Overview, Balance history, Patch vs meta |

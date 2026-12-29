@@ -2,19 +2,39 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import {
+  ADVANCE_SERVER_KEY,
   detectAdvanceCategory,
   isAdvanceServerStale,
+  isBlockedPayloadText,
   parseAdvancePatchNotes,
+  readAdvanceServer,
+  readOfficialAdvanceFallback,
+  writeAdvanceServer,
 } from '../src/lib/advance-server.ts';
 import {
   applyOfficialRankOverlay,
   parseOfficialRankPayload,
 } from '../src/lib/fetch-rank-portal.ts';
+import { PATCH_NOTES_KEY } from '../src/lib/patch-notes.ts';
 import { computeDatasetHash } from '../src/lib/store.ts';
 import { nextCronUtcIso } from '../src/lib/time.ts';
 import type { DatasetPayload } from '../src/types';
 
-const SAMPLE_REDDIT_POST = `
+function makeKv() {
+  const store = new Map<string, string>();
+  return {
+    async get(key: string, type?: string) {
+      const val = store.get(key);
+      if (val === undefined) return null;
+      return type === 'json' ? JSON.parse(val) : val;
+    },
+    async put(key: string, value: string) {
+      store.set(key, value);
+    },
+  } as unknown as KVNamespace;
+}
+
+const SAMPLE_ADVANCE_POST = `
 Patch Notes 2.2.40 Adv. Server
 Dec 28, 2026
 
@@ -44,9 +64,9 @@ Free Heroes rotation updated.
 `;
 
 test('parseAdvancePatchNotes extracts version, date, categories, and separates heroes/items', () => {
-  const result = parseAdvancePatchNotes(SAMPLE_REDDIT_POST, {
+  const result = parseAdvancePatchNotes(SAMPLE_ADVANCE_POST, {
     title: 'Patch Notes 2.2.40 Adv. Server',
-    postUrl: 'https://www.reddit.com/r/MobileLegendsGame/comments/abc/test/',
+    postUrl: 'https://mlbbhub.com/patch-notes/advanced/2.2.40',
   });
 
   assert.equal(result.available, true);
@@ -86,7 +106,6 @@ test('isAdvanceServerStale preserves manual input for 24h', () => {
     source_url: '',
     source_type: 'manual_admin' as const,
     data_status: 'manual' as const,
-    oauth_configured: false,
     fetched_at: new Date(Date.now() - 8 * 60 * 60 * 1000).toISOString(),
     patch_version: '2.2.40',
     date: '2026-12-28',
@@ -99,6 +118,62 @@ test('isAdvanceServerStale preserves manual input for 24h', () => {
   };
   assert.equal(isAdvanceServerStale(recentManual), false);
   assert.equal(isAdvanceServerStale({ ...recentManual, is_manual: false }), true);
+});
+
+test('isBlockedPayloadText & writeAdvanceServer protect KV cache from block pages', async () => {
+  assert.equal(isBlockedPayloadText('You have been blocked by network security'), true);
+  assert.equal(isBlockedPayloadText('Patch Notes 2.2.44 Adv. Server'), false);
+
+  const blocked = parseAdvancePatchNotes('<html><title>Just a moment...</title></html>', {
+    title: 'Blocked',
+  });
+  assert.equal(blocked.available, false);
+  assert.equal(blocked.last_error_code, 'blocked_content');
+
+  const kv = makeKv();
+  const valid = parseAdvancePatchNotes(SAMPLE_ADVANCE_POST, {
+    title: 'Patch Notes 2.2.40 Adv. Server',
+  });
+  await writeAdvanceServer(kv, valid);
+  await writeAdvanceServer(kv, blocked);
+
+  const stored = await readAdvanceServer(kv);
+  assert.ok(stored);
+  assert.equal(stored.patch_version, '2.2.40');
+});
+
+test('readOfficialAdvanceFallback reads /patch-notes/advanced/ from cached MLBB Hub notes', async () => {
+  const kv = makeKv();
+  await kv.put(
+    PATCH_NOTES_KEY,
+    JSON.stringify({
+      available: true,
+      source: 'MLBB Hub (mlbbhub.com)',
+      source_url: 'https://mlbbhub.com/patch-notes/',
+      fetched_at: new Date().toISOString(),
+      count: 1,
+      articles: [
+        {
+          version: '2.2.44',
+          title: 'MLBB Patch 2.2.44 (Advance Server)',
+          url: 'https://mlbbhub.com/patch-notes/advanced/2.2.44',
+          published_at: '2026-12-25',
+          summary: 'Advance server update',
+          image: null,
+          blocks: [
+            { kind: 'h', text: 'Hero Adjustments' },
+            { kind: 'h', text: 'Baxia (↑)' },
+            { kind: 'p', text: 'Skill 2 base damage increased from 120 to 140.' },
+          ],
+        },
+      ],
+    })
+  );
+  const fallback = await readOfficialAdvanceFallback(kv);
+  assert.ok(fallback);
+  assert.equal(fallback.source_type, 'mlbb_official_fallback');
+  assert.equal(fallback.patch_version, '2.2.44');
+  assert.equal(await kv.get(ADVANCE_SERVER_KEY), null);
 });
 
 test('parseOfficialRankPayload extracts JSON and __NEXT_DATA__ rates and converts decimals', () => {

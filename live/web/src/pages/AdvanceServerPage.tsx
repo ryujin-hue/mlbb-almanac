@@ -1,8 +1,8 @@
 /**
  * Advance Server - /advance-server
  *
- * Memaparkan nota patch eksperimental daripada suapan Reddit JSON atau
- * input manual pentadbir (kunci KV berasingan `advance_server_latest`).
+ * Memaparkan nota patch eksperimental daripada MLBB Hub (`/patch-notes/advanced/`)
+ * atau input manual pentadbir (kunci KV berasingan `advance_server_latest`).
  *
  * Reka bentuk mobile-first dengan lencana amaran jelas
  * "EXPERIMENTAL / BELUM RASMI" supaya tidak dikelirukan dengan Original Server.
@@ -139,7 +139,6 @@ export function AdvanceServerPage() {
   const showStaleNotice = Boolean(
     advanceServer?.available && (advanceServer.data_status === 'stale' || advanceServer.is_stale)
   );
-  const missingSecretsList = advanceServer?.missing_secrets ?? [];
 
   return (
     <div className="page page--advance">
@@ -209,20 +208,14 @@ export function AdvanceServerPage() {
         </>
       ) : advanceServerStatus === 'error' || !advanceServer?.available ? (
         <ErrorState
-          title={
-            advanceServer?.last_error_code === 'missing_credentials'
-              ? 'Reddit OAuth belum dikonfigurasi'
-              : 'Advance Server belum tersedia'
-          }
+          title="Advance Server belum tersedia"
           detail={
-            advanceServer?.last_error_code === 'missing_credentials'
-              ? `Tetapkan Cloudflare Worker Secrets (${missingSecretsList.join(', ') || 'REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET'}) untuk mengaktifkan suapan Reddit OAuth rasmi, atau hantar nota patch mentah melalui POST /api/advance-server/manual.`
-              : (isBlockedText(advanceServer?.message)
-                  ? 'Permintaan sumber disekat oleh keselamatan rangkaian. Gunakan sandaran manual pentadbir sementara isu diselesaikan.'
-                  : (advanceServer?.message ??
-                    'Suapan Reddit OAuth tidak dapat diakses buat masa ini. Pentadbir boleh menghantar nota patch mentah melalui POST /api/advance-server/manual.'))
+            isBlockedText(advanceServer?.message)
+              ? 'Permintaan sumber disekat oleh keselamatan rangkaian. Gunakan sandaran manual pentadbir sementara isu diselesaikan.'
+              : (advanceServer?.message ??
+                'Sumber Advance Server tidak dapat diakses buat masa ini. Pentadbir boleh menghantar nota patch mentah melalui POST /api/advance-server/manual.')
           }
-          source={advanceServer?.source ?? 'Reddit OAuth API (r/MobileLegendsGame)'}
+          source={advanceServer?.source ?? 'MLBB Hub (mlbbhub.com)'}
           sourceUrl={advanceServer?.source_url}
           onRetry={reload}
         />
@@ -363,7 +356,7 @@ export function AdvanceServerPage() {
           )}
 
           {advanceServer.recent_posts.length > 0 ? (
-            <Panel title="Arkib pos Reddit terkini" hint="r/MobileLegendsGame">
+            <Panel title="Arkib patch Advance Server terkini" hint="mlbbhub.com">
               <ul className="adv-posts">
                 {advanceServer.recent_posts.map((post) => {
                   const safeUrl = /^https?:\/\//i.test(post.url) ? post.url : null;

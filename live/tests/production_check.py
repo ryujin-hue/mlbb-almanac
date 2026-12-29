@@ -232,7 +232,7 @@ def main() -> int:
         )
         ck(
             "nav: Heroes dulu, Meta kemudian",
-            nav_links[:2] == ["Heroes", "Meta"] and len(nav_links) == 8,
+            nav_links[:2] == ["Heroes", "Meta"] and len(nav_links) == 9,
             str(nav_links),
         )
 
@@ -257,9 +257,23 @@ def main() -> int:
             "EXPERIMENTAL / BELUM RASMI" in body,
         )
         ck(
-            "Advance Server: tiada teks sekatan Reddit mentah",
+            "Advance Server: tiada teks sekatan mentah",
             "blocked by network security" not in body.lower(),
         )
+
+        # 1e. Skins & Survey (UI + API contract)
+        skins_api = get_json(f"{BASE}/api/skins")
+        ck(
+            "API /api/skins: respons JSON sah",
+            isinstance(skins_api, dict) and "skins" in skins_api and "events" in skins_api,
+        )
+        surveys_api = get_json(f"{BASE}/api/skin-surveys")
+        ck(
+            "API /api/skin-surveys: respons JSON sah",
+            isinstance(surveys_api, dict) and "surveys" in surveys_api,
+        )
+        skins_body = load("/skins", wait=".pagehead__title")
+        ck("Skins: halaman dipapar", "Skins & Survey" in skins_body)
 
         # 2. Meta (halaman ringkasan)
         body = load("/meta", wait=".statusstrip")
@@ -444,10 +458,11 @@ def main() -> int:
         mp.click(".dock__item:has-text('More')")
         mp.wait_for_timeout(900)
         ck(
-            "mobile: drawer More ada Movers + Patches + Patch Notes + Data",
+            "mobile: drawer More ada Movers + Patches + Patch Notes + Skins + Data",
             mp.is_visible(".drawer__item:has-text('Movers')")
             and mp.is_visible(".drawer__item:has-text('Patches')")
             and mp.is_visible(".drawer__item:has-text('Patch Notes')")
+            and mp.is_visible(".drawer__item:has-text('Skins')")
             and mp.is_visible(".drawer__item:has-text('Data')"),
         )
         mctx.close()

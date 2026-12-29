@@ -75,7 +75,7 @@ function isPatchArticle(url: string): boolean {
   try {
     const parsed = new URL(url, PATCH_BASE);
     if (parsed.hostname !== 'mlbbhub.com') return false;
-    return /^\/patch-notes\/(original|advance)\/[^/]+\/?$/.test(parsed.pathname);
+    return /^\/patch-notes\/(original|advanced?)\/[^/]+\/?$/.test(parsed.pathname);
   } catch {
     return false;
   }
@@ -190,7 +190,7 @@ async function parseArticle(url: string): Promise<PatchNoteArticle | null> {
   if (!title) return null;
 
   const version = VERSION_RE.exec(title)?.[1] ??
-    /\/(?:original|advance)\/([^/?#]+)/i.exec(url)?.[1] ??
+    /\/(?:original|advanced?)\/([^/?#]+)/i.exec(url)?.[1] ??
     null;
   const blocks = extractBody(html);
   const description = html.match(/<meta\s+name=["']description["']\s+content=["']([^"']*)["']/i)?.[1] ?? '';
@@ -245,7 +245,7 @@ export async function fetchPatchNotes(limit = 40): Promise<PatchNotesPayload> {
   // Current MLBB Hub exposes patch archives at /patch-notes/; /news/ now
   // redirects to general articles and the old /news/sitemap.xml is obsolete.
   const indexHtml = await fetchText(PATCH_INDEX_URL);
-  const hrefs = [...indexHtml.matchAll(/<a\b[^>]*href=["']([^"']*\/patch-notes\/(?:original|advance)\/[^"'#?]+)["'][^>]*>/gi)]
+  const hrefs = [...indexHtml.matchAll(/<a\b[^>]*href=["']([^"']*\/patch-notes\/(?:original|advanced?)\/[^"'#?]+)["'][^>]*>/gi)]
     .map((match) => {
       try { return new URL((match[1] ?? '').replace(/&amp;/g, '&'), PATCH_INDEX_URL).toString(); }
       catch { return ''; }
