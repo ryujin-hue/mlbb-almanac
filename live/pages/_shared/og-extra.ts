@@ -1,10 +1,10 @@
 /**
- * Kad Open Graph tambahan - compare dan kad laman.
+ * Kad Open Graph tambahan - kad laman.
  *
  * Semua kad perkongsi palet dan geometri yang sama seperti `og-card.ts`,
  * supaya satu halaman web tidak kelihatan seperti tiga produk berbeza.
  */
-import { OG_HEIGHT, OG_WIDTH, tierColor } from './og-card';
+import { OG_HEIGHT, OG_WIDTH } from './og-card';
 
 const COLORS = {
   bg: '#0B0F19',
@@ -26,13 +26,6 @@ function escapeXml(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
-}
-
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  if (parts.length === 1) return (parts[0] ?? '').slice(0, 2).toUpperCase();
-  return `${(parts[0] ?? '').charAt(0)}${(parts[1] ?? '').charAt(0)}`.toUpperCase();
 }
 
 /** Latar + grid geometri - dikongsi semua kad. */
@@ -71,62 +64,6 @@ function footer(sourceUrl: string | null | undefined, right: string): string {
   <text x="${OG_WIDTH - 90}" y="${OG_HEIGHT - 42}" text-anchor="end" font-size="22" fill="${COLORS.muted}">${escapeXml(
     right
   )}</text>`;
-}
-
-// ----------------------------------------------------------------- compare
-
-export interface OgCompareSide {
-  name: string;
-  tier: string | null;
-  winRate: number | null;
-}
-
-export interface OgCompareCard {
-  left: OgCompareSide;
-  right: OgCompareSide;
-  sourceUrl?: string | null;
-}
-
-function compareColumn(
-  side: OgCompareSide,
-  color: string,
-  x: number
-): string {
-  const name = escapeXml(side.name || '?');
-  const mark = escapeXml(initials(side.name || '?'));
-  const tier = side.tier ?? '—';
-  const tierColorValue = tierColor(side.tier);
-  const win =
-    side.winRate === null || !Number.isFinite(side.winRate)
-      ? '—'
-      : `${side.winRate.toFixed(2)}%`;
-
-  return `
-  <g>
-    <rect x="${x}" y="140" width="470" height="380" rx="18" fill="${COLORS.surface}" stroke="${COLORS.line}" stroke-width="1"/>
-    <rect x="${x}" y="140" width="470" height="4" rx="2" fill="${color}"/>
-    <rect x="${x + 36}" y="180" width="96" height="96" rx="16" fill="${COLORS.surface2}" stroke="${color}" stroke-opacity="0.5" stroke-width="2"/>
-    <text x="${x + 84}" y="238" text-anchor="middle" font-size="36" font-weight="bold" fill="${color}">${mark}</text>
-    <text x="${x + 160}" y="222" font-size="34" font-weight="bold" fill="${COLORS.text}">${name}</text>
-    <rect x="${x + 160}" y="240" width="62" height="32" rx="7" fill="${tierColorValue}"/>
-    <text x="${x + 191}" y="263" text-anchor="middle" font-size="19" font-weight="bold" fill="#0B0F19">${escapeXml(tier)}</text>
-    <text x="${x + 36}" y="330" font-size="18" fill="${COLORS.muted}" letter-spacing="1.6">WIN RATE</text>
-    <text x="${x + 36}" y="380" font-size="46" font-weight="bold" fill="${COLORS.text}">${win}</text>
-    <line x1="${x + 36}" y1="410" x2="${x + 434}" y2="410" stroke="${COLORS.line}" stroke-width="1"/>
-    <text x="${x + 36}" y="452" font-size="18" fill="${COLORS.muted}" letter-spacing="1.6">PICK / BAN</text>
-    <text x="${x + 36}" y="492" font-size="22" fill="${COLORS.text}">live meta snapshot</text>
-  </g>`;
-}
-
-/** Kad "/compare" - dua hero bersebelahan. */
-export function buildCompareOgSvg(card: OgCompareCard): string {
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}">
-  ${backdrop()}
-  <text x="${OG_WIDTH / 2}" y="150" text-anchor="middle" font-size="56" font-weight="bold" fill="${COLORS.text}">VS</text>
-  ${compareColumn(card.left, COLORS.live, 80)}
-  ${compareColumn(card.right, COLORS.fall, 650)}
-  ${footer(card.sourceUrl, 'compare heroes')}
-</svg>`;
 }
 
 // -------------------------------------------------------------------- site

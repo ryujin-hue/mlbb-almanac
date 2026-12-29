@@ -54,12 +54,12 @@ Most Mobile Legends references split historical patch notes from live ranked sta
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <strong>Hero Compare &amp; Time-Machine</strong><br />
-      Dual-hero comparison matrix with counter lookup, plus a patch time-machine inspecting balance diffs between any two versions.
+      <strong>Advance Server Feed</strong><br />
+      Experimental patch notes pulled from Reddit JSON (plus admin webhook fallback) under an isolated KV key with hero-level badges.
     </td>
     <td width="50%" valign="top">
       <strong>Server-Side Share Cards</strong><br />
-      Edge-rendered <code>1200×630</code> OpenGraph PNGs on <code>/heroes/&lt;slug&gt;/og</code>, <code>/compare/og</code>, and <code>/og/site</code> for instant previews.
+      Edge-rendered <code>1200×630</code> OpenGraph PNGs on <code>/heroes/&lt;slug&gt;/og</code> and <code>/og/site</code> for instant previews.
     </td>
   </tr>
 </table>
@@ -77,7 +77,7 @@ Clean History API routing with URL query state — every filter, sort, view mode
 | | `/meta` · `/movers` | Patch strip, headline KPIs, role win rates, tournament panel & delta movers |
 | **Archive** | `/patches` · `/patches/<version>` | Full patch index with per-hero, per-item & system `Old → New` diffs |
 | | `/patch-notes` · `/items` · `/data` | Linked MLBB Hub notes, 104-item catalogue & dataset health/source explorer |
-| **Analysis** | `/compare` | Dual-hero comparison matrix and two-version Patch Time-Machine |
+| **Experimental** | `/advance-server` | Advance Server patch notes (`BUFF`/`NERF`/`ADJUST`/`REVAMP`/`NEW`) isolated from live stats |
 
 ---
 
@@ -108,7 +108,7 @@ docs/brand/         Visual identity, board, and vector logo assets
 | Time | Runner | Action |
 |---|---|---|
 | `18:00` | GitHub Actions (`auto-update`) | Scrapes archive updates and commits `[auto-update]` |
-| `02:00` | Cloudflare Worker Cron | Refreshes live hero stats in KV and saves snapshot |
+| `0 */4` | Cloudflare Worker Cron | Syncs official rank portal (MLBBDex fallback) with SHA-256 diffing & refreshes Advance Server |
 | `03:00` | GitHub Actions (`QA Production`) | Probes live production endpoints in headless Chromium |
 
 ---
@@ -130,7 +130,7 @@ cd .. && node --experimental-strip-types --import ./worker/tests/register-ts.mjs
 ### Verification
 
 ```bash
-cd live/web && npm test          # Web unit & DOM suite (vitest — 64 tests)
+cd live/web && npm test          # Web unit & DOM suite (vitest — 34 tests)
 npm test                         # Shared packages & Pages Functions (vitest)
 cd live/worker && npm test       # Worker API tests (node --test)
 cd archive && python3 -m pytest  # Archive dataset tests (pytest)

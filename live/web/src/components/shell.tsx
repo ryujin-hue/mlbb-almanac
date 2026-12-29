@@ -2,9 +2,9 @@
  * Shell aplikasi: navigasi atas (desktop) dan bawah (mobile).
  *
  * Hierarki informasi berpusat pada ensiklopedia MLBB Almanac:
- *   Desktop : MLBB-A | Heroes Meta Movers | Patches Patch Notes Items | Compare Data
- *   Mobile  : dock 5 slot: Heroes | Meta | Patches | Items | More
- *             (drawer More: Movers, Patch Notes, Compare, Data — grid 2×2 seimbang)
+ *   Desktop : MLBB-A | Heroes Meta Movers | Patches Patch Notes Advance Server | Items Data
+ *   Mobile  : dock 5 slot: Heroes | Meta | Advance | Items | More
+ *             (drawer More: Movers, Patches, Patch Notes, Data — grid 2×2 seimbang)
  */
 import { useEffect, useState } from 'react';
 
@@ -17,8 +17,8 @@ export const NAV_ITEMS = [
   { path: '/movers', label: 'Movers' },
   { path: '/patches', label: 'Patches' },
   { path: '/patch-notes', label: 'Patch Notes' },
+  { path: '/advance-server', label: 'Advance Server' },
   { path: '/items', label: 'Items' },
-  { path: '/compare', label: 'Compare' },
   { path: '/data', label: 'Data' },
 ] as const;
 
@@ -38,18 +38,18 @@ const NAV_GROUPS: readonly {
     ],
   },
   {
-    id: 'archive',
+    id: 'patches',
     gold: true,
     items: [
       { path: '/patches', label: 'Patches' },
       { path: '/patch-notes', label: 'Patch Notes' },
-      { path: '/items', label: 'Items' },
+      { path: '/advance-server', label: 'Advance Server' },
     ],
   },
   {
     id: 'reference',
     items: [
-      { path: '/compare', label: 'Compare' },
+      { path: '/items', label: 'Items' },
       { path: '/data', label: 'Data' },
     ],
   },
@@ -59,7 +59,7 @@ const NAV_GROUPS: readonly {
 const DOCK_ITEMS = [
   { path: '/heroes', label: 'Heroes', icon: 'heroes' },
   { path: '/meta', label: 'Meta', icon: 'meta' },
-  { path: '/patches', label: 'Patches', icon: 'patches', gold: true },
+  { path: '/advance-server', label: 'Advance', icon: 'advance', gold: true },
   { path: '/items', label: 'Items', icon: 'items', gold: true },
 ] as const;
 
@@ -67,8 +67,8 @@ const DOCK_ITEMS = [
 const MORE_ITEMS = NAV_ITEMS.filter(
   (item) =>
     item.path === '/movers' ||
+    item.path === '/patches' ||
     item.path === '/patch-notes' ||
-    item.path === '/compare' ||
     item.path === '/data'
 );
 
@@ -101,6 +101,14 @@ function NavIcon({ name, size = 20 }: { name: string; size?: number }) {
           <path d="M4 19V9M10 19V5M16 19v-7M21 19H3" />
         </svg>
       );
+    case 'advance':
+    case '/advance-server':
+      return (
+        <svg {...common}>
+          <path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.75 3h10.5A2 2 0 0 0 19 18l-5-9V3" />
+          <path d="M7.5 15h9" />
+        </svg>
+      );
     case 'patches':
     case '/patches':
       return (
@@ -129,12 +137,6 @@ function NavIcon({ name, size = 20 }: { name: string; size?: number }) {
         <svg {...common}>
           <path d="M6 4h9l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" />
           <path d="M14 4v5h5M8 13h8M8 17h6" />
-        </svg>
-      );
-    case '/compare':
-      return (
-        <svg {...common}>
-          <path d="M9 4v16M15 4v16M4 9h5M15 15h5" />
         </svg>
       );
     case '/data':

@@ -51,8 +51,8 @@
       "url": "/items"
     },
     {
-      "name": "Compare",
-      "url": "/compare"
+      "name": "Advance Server",
+      "url": "/advance-server"
     }
   ]
 }

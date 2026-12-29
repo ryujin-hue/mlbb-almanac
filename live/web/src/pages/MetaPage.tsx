@@ -170,9 +170,9 @@ export function MetaPage() {
           <span className="meta-hub__k">Pangkalan data</span>
           <span className="meta-hub__v">Katalog Item</span>
         </Link>
-        <Link to="/compare" className="meta-hub__item">
-          <span className="meta-hub__k">Analisis</span>
-          <span className="meta-hub__v">Bandingkan Hero</span>
+        <Link to="/advance-server" className="meta-hub__item meta-hub__item--gold">
+          <span className="meta-hub__k">Eksperimental</span>
+          <span className="meta-hub__v">Advance Server</span>
         </Link>
       </nav>
 

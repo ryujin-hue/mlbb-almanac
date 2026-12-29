@@ -4,8 +4,6 @@
     "/api/*",
     "/audio/*",
     "/heroes/*",
-    "/compare",
-    "/compare/og",
     "/og/site",
     "/sitemap.xml",
     "/robots.txt",

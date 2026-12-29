@@ -1,15 +1,19 @@
 import { fetchUpstreamBundle } from './lib/fetch-upstream';
+import { applyOfficialRankOverlay, fetchOfficialRankRates } from './lib/fetch-rank-portal';
 import { handleAudioAsset, isAudioPath } from './lib/audio-range';
 import { normalizeBundleToDataset } from './lib/normalize';
-import { nextDailyUtcIso, toIsoNow } from './lib/time';
+import { nextCronUtcIso, toIsoNow } from './lib/time';
 import {
+  computeDatasetHash,
   findSnapshotForDaysAgo,
   oldestSnapshotAgeDays,
   readDataset,
+  readDatasetHash,
   readIndex,
   readMeta,
   readSnapshot,
   writeDataset,
+  writeDatasetHash,
   writeMeta,
 } from './lib/store';
 import { buildMetaMovers, computeDeltas, toSlimHeroes } from './lib/deltas';
@@ -19,17 +23,23 @@ import {
   readPatchNotes,
   writePatchNotes,
 } from './lib/patch-notes';
+import {
+  REDDIT_ADVANCE_URL,
+  fetchAdvanceServerNotes,
+  isAdvanceServerStale,
+  parseAdvancePatchNotes,
+  readAdvanceServer,
+  writeAdvanceServer,
+} from './lib/advance-server';
 import { fetchTournaments, readTournaments, writeTournaments } from './lib/tournaments';
 import { authorizeRefresh } from './lib/refresh-auth';
 import { buildHeroTrend, counterEdgesOf } from './lib/hero-trend';
 import type { Env, RuntimeMeta } from './types';
 
 const SOURCE_NAME = 'MLBBDex GitHub mirror';
-
-function parseCronHourUtc(env: Env): number {
-  const value = Number(env.CRON_HOUR_UTC ?? '2');
-  return Number.isFinite(value) && value >= 0 && value <= 23 ? Math.floor(value) : 2;
-}
+const OFFICIAL_SOURCE_NAME = 'mobilelegends.com/rank + MLBBDex mirror';
+const CRON_INTERVAL_HOURS = 4;
+const CRON_SCHEDULE = `0 */${CRON_INTERVAL_HOURS} * * *`;
 
 function parseCacheSeconds(env: Env): number {
   const value = Number(env.DATA_CACHE_SECONDS ?? '300');
@@ -50,7 +60,7 @@ function jsonResponse(body: unknown, status: number, request: Request, env: Env,
   headers.set('Content-Type', 'application/json; charset=utf-8');
   headers.set('Access-Control-Allow-Origin', corsOrigin(request, env));
   headers.set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-  headers.set('Access-Control-Allow-Headers', 'Content-Type,X-Refresh-Token');
+  headers.set('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Refresh-Token');
 
   return new Response(JSON.stringify(body, null, 2), { status, headers });
 }
@@ -59,12 +69,11 @@ function preflight(request: Request, env: Env): Response {
   const headers = new Headers();
   headers.set('Access-Control-Allow-Origin', corsOrigin(request, env));
   headers.set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-  headers.set('Access-Control-Allow-Headers', 'Content-Type,X-Refresh-Token');
+  headers.set('Access-Control-Allow-Headers', 'Content-Type,Authorization,X-Refresh-Token');
   return new Response(null, { status: 204, headers });
 }
 
-function buildBootMeta(env: Env): RuntimeMeta {
-  const hour = parseCronHourUtc(env);
+function buildBootMeta(_env: Env): RuntimeMeta {
   return {
     status: 'bootstrapping',
     source: SOURCE_NAME,
@@ -72,54 +81,90 @@ function buildBootMeta(env: Env): RuntimeMeta {
     totalHeroes: 0,
     lastUpdated: null,
     lastAttemptAt: null,
-    nextUpdateAt: nextDailyUtcIso(hour),
-    scheduleUtc: `0 ${hour} * * *`,
+    nextUpdateAt: nextCronUtcIso(CRON_INTERVAL_HOURS),
+    scheduleUtc: CRON_SCHEDULE,
     lastError: null,
   };
 }
 
-async function refreshDataset(env: Env, trigger: string): Promise<RuntimeMeta> {
+async function refreshDataset(
+  env: Env,
+  trigger: string
+): Promise<RuntimeMeta & { skipped?: boolean; hash?: string }> {
   const now = toIsoNow();
-  const scheduleHour = parseCronHourUtc(env);
-  const schedule = `0 ${scheduleHour} * * *`;
   const previousMeta = await readMeta(env.MLBB_KV);
 
   try {
     const upstreamBase = env.UPSTREAM_BASE_URL?.trim();
-    const bundle = await fetchUpstreamBundle(upstreamBase);
+    // Semak portal rasmi mobilelegends.com/rank dahulu sambil menarik metadata MLBBDex
+    const [officialResult, bundle] = await Promise.all([
+      fetchOfficialRankRates(),
+      fetchUpstreamBundle(upstreamBase),
+    ]);
     const payload = normalizeBundleToDataset(
       bundle,
       upstreamBase || 'https://raw.githubusercontent.com/achedon12/mlbb/develop'
     );
+    const overlay = applyOfficialRankOverlay(payload, officialResult);
+    const activeSource = overlay.applied ? OFFICIAL_SOURCE_NAME : SOURCE_NAME;
+
+    // Smart diffing: hanya tulis ke KV apabila hash kandungan sebenar berubah
+    const nextHash = await computeDatasetHash(payload);
+    const [previousHash, existingDataset] = await Promise.all([
+      readDatasetHash(env.MLBB_KV),
+      readDataset(env.MLBB_KV),
+    ]);
+
+    if (existingDataset && previousHash && previousHash === nextHash) {
+      const unchangedMeta: RuntimeMeta = {
+        status: 'live',
+        source: previousMeta?.source ?? activeSource,
+        patch: previousMeta?.patch ?? payload.manifest.game_patch,
+        totalHeroes: previousMeta?.totalHeroes ?? payload.manifest.counts.heroes,
+        lastUpdated: previousMeta?.lastUpdated ?? existingDataset.storedAt,
+        lastAttemptAt: now,
+        nextUpdateAt: nextCronUtcIso(CRON_INTERVAL_HOURS),
+        scheduleUtc: CRON_SCHEDULE,
+        lastError: null,
+      };
+      if (previousMeta?.status !== 'live' || previousMeta?.lastError) {
+        await writeMeta(env.MLBB_KV, unchangedMeta);
+      }
+      console.log(`[refresh] skipped (unchanged hash) trigger=${trigger} hash=${nextHash.slice(0, 12)}`);
+      return { ...unchangedMeta, skipped: true, hash: nextHash };
+    }
 
     await writeDataset(env.MLBB_KV, payload, now);
+    await writeDatasetHash(env.MLBB_KV, nextHash);
 
     const meta: RuntimeMeta = {
       status: 'live',
-      source: SOURCE_NAME,
+      source: activeSource,
       patch: payload.manifest.game_patch,
       totalHeroes: payload.manifest.counts.heroes,
-      lastUpdated: payload.manifest.generated_at_utc,
+      lastUpdated: now,
       lastAttemptAt: now,
-      nextUpdateAt: nextDailyUtcIso(scheduleHour),
-      scheduleUtc: schedule,
+      nextUpdateAt: nextCronUtcIso(CRON_INTERVAL_HOURS),
+      scheduleUtc: CRON_SCHEDULE,
       lastError: null,
     };
 
     await writeMeta(env.MLBB_KV, meta);
-    console.log(`[refresh] success trigger=${trigger} heroes=${meta.totalHeroes}`);
-    return meta;
+    console.log(
+      `[refresh] success trigger=${trigger} source="${activeSource}" official_overlay=${overlay.updated} heroes=${meta.totalHeroes} hash=${nextHash.slice(0, 12)}`
+    );
+    return { ...meta, skipped: false, hash: nextHash };
   } catch (error) {
     const stale = previousMeta?.lastUpdated ? 'stale' : 'error';
     const fallback: RuntimeMeta = {
       status: stale,
-      source: SOURCE_NAME,
+      source: previousMeta?.source ?? SOURCE_NAME,
       patch: previousMeta?.patch ?? null,
       totalHeroes: previousMeta?.totalHeroes ?? 0,
       lastUpdated: previousMeta?.lastUpdated ?? null,
       lastAttemptAt: now,
-      nextUpdateAt: nextDailyUtcIso(scheduleHour),
-      scheduleUtc: schedule,
+      nextUpdateAt: nextCronUtcIso(CRON_INTERVAL_HOURS),
+      scheduleUtc: CRON_SCHEDULE,
       lastError: String(error),
     };
 
@@ -276,6 +321,145 @@ async function handleGetPatchNotes(request: Request, env: Env): Promise<Response
 async function refreshPatchNotes(env: Env): Promise<void> {
   const fresh = await fetchPatchNotes();
   if (fresh.available) await writePatchNotes(env.MLBB_KV, fresh);
+}
+
+/**
+ * Nota patch Advance Server daripada Reddit JSON (di bawah kunci KV berasingan
+ * `advance_server_latest`), atau tampalan manual pentadbir.
+ */
+async function handleGetAdvanceServer(request: Request, env: Env): Promise<Response> {
+  const cached = await readAdvanceServer(env.MLBB_KV);
+
+  if (cached && cached.available && !isAdvanceServerStale(cached)) {
+    return jsonResponse(cached, 200, request, env, {
+      'Cache-Control': 'public, max-age=300, s-maxage=300, stale-while-revalidate=1800',
+    });
+  }
+
+  if (cached && cached.available) {
+    void refreshAdvanceServer(env).catch(() => undefined);
+    return jsonResponse(cached, 200, request, env, {
+      'Cache-Control': 'public, max-age=180, s-maxage=180',
+    });
+  }
+
+  try {
+    const fresh = await fetchAdvanceServerNotes();
+    if (fresh.available) {
+      await writeAdvanceServer(env.MLBB_KV, fresh);
+    }
+    return jsonResponse(fresh, 200, request, env, {
+      'Cache-Control': fresh.available ? 'public, max-age=300' : 'no-store',
+    });
+  } catch (error) {
+    return jsonResponse(
+      {
+        available: false,
+        experimental: true,
+        source: 'Reddit r/MobileLegendsGame',
+        source_url: REDDIT_ADVANCE_URL,
+        fetched_at: new Date().toISOString(),
+        patch_version: null,
+        date: null,
+        title: null,
+        post_url: null,
+        is_manual: false,
+        count: 0,
+        changes: [],
+        recent_posts: [],
+        reason: 'upstream_error',
+        message: String(error).slice(0, 180),
+      },
+      200,
+      request,
+      env,
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+}
+
+async function refreshAdvanceServer(env: Env): Promise<void> {
+  const current = await readAdvanceServer(env.MLBB_KV);
+  if (current?.is_manual && !isAdvanceServerStale(current)) return;
+  const fresh = await fetchAdvanceServerNotes();
+  if (fresh.available) await writeAdvanceServer(env.MLBB_KV, fresh);
+}
+
+/**
+ * Sandaran manual (Admin Webhook): POST /api/advance-server/manual
+ * Dilindungi oleh `REFRESH_API_TOKEN` (atau `MANUAL_REFRESH_TOKEN`).
+ */
+async function handleManualAdvanceServer(request: Request, env: Env): Promise<Response> {
+  const auth = authorizeRefresh(request, env);
+  if (!auth.ok) {
+    return jsonResponse(
+      { error: auth.error, message: auth.message },
+      auth.status,
+      request,
+      env,
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
+  let rawText = '';
+  let version: string | null = null;
+  let date: string | null = null;
+  let title: string | null = null;
+
+  const contentType = (request.headers.get('Content-Type') ?? '').toLowerCase();
+  try {
+    if (contentType.includes('application/json')) {
+      const body = (await request.json()) as {
+        text?: unknown;
+        raw?: unknown;
+        notes?: unknown;
+        version?: unknown;
+        date?: unknown;
+        title?: unknown;
+      };
+      rawText = String(body.text ?? body.raw ?? body.notes ?? '').trim();
+      version = typeof body.version === 'string' ? body.version.trim() || null : null;
+      date = typeof body.date === 'string' ? body.date.trim() || null : null;
+      title = typeof body.title === 'string' ? body.title.trim() || null : null;
+    } else {
+      rawText = (await request.text()).trim();
+    }
+  } catch {
+    return jsonResponse(
+      { error: 'invalid_body', message: 'Badan request tidak sah.' },
+      400,
+      request,
+      env,
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
+  if (!rawText || rawText.length < 10) {
+    return jsonResponse(
+      {
+        error: 'empty_notes',
+        message: 'Hantar teks nota patch Advance Server mentah (sekurang-kurangnya 10 aksara).',
+      },
+      400,
+      request,
+      env,
+      { 'Cache-Control': 'no-store' }
+    );
+  }
+
+  const parsed = parseAdvancePatchNotes(rawText, {
+    title: title ?? 'Advance Server Patch Notes (Manual)',
+    version,
+    date,
+    isManual: true,
+    source: 'Manual Input (Admin)',
+  });
+
+  await writeAdvanceServer(env.MLBB_KV, parsed);
+
+  return jsonResponse({ ok: true, data: parsed }, 200, request, env, {
+    'Cache-Control': 'no-store',
+  });
 }
 
 /**
@@ -720,6 +904,11 @@ async function handleScheduled(event: ScheduledEvent, env: Env): Promise<void> {
   } catch (error) {
     console.error('[scheduled] patch notes refresh failed', error);
   }
+  try {
+    await refreshAdvanceServer(env);
+  } catch (error) {
+    console.error('[scheduled] advance server refresh failed', error);
+  }
 }
 
 export default {
@@ -766,6 +955,28 @@ export default {
       return handleGetPatchNotes(request, env);
     }
 
+    if (request.method === 'GET' && url.pathname === '/api/advance-server') {
+      return handleGetAdvanceServer(request, env);
+    }
+
+    if (request.method === 'POST' && url.pathname === '/api/advance-server/manual') {
+      return handleManualAdvanceServer(request, env);
+    }
+
+    if (url.pathname === '/api/advance-server/manual') {
+      return jsonResponse(
+        {
+          error: 'method_not_allowed',
+          message:
+            'Guna POST /api/advance-server/manual dengan Authorization: Bearer <REFRESH_API_TOKEN>.',
+        },
+        405,
+        request,
+        env,
+        { Allow: 'POST', 'Cache-Control': 'no-store' }
+      );
+    }
+
     if (request.method === 'GET' && url.pathname === '/api/tournaments') {
       return handleGetTournaments(request, env);
     }
@@ -806,6 +1017,8 @@ export default {
           '/api/dataset',
           '/api/heroes',
           '/api/patch-notes',
+          '/api/advance-server',
+          '/api/advance-server/manual (POST, Bearer)',
           '/api/tournaments',
           '/api/hero',
           '/api/hero-trend',

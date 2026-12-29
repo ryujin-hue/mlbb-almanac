@@ -63,8 +63,7 @@ Kunci KV: `mlbb:dataset:latest`, `mlbb:meta:latest`, `mlbb:snap:*`,
 - **Carta patch vs meta** (tab ketiga detail hero): win/pick/ban merentas
   masa dengan setiap patch yang menyentuh hero dilukis pada paksi yang
   sama. Recharts dimuat secara lazy.
-- **Compare** (`/compare`): perbandingan Hero vs Hero (kadar langsung, tier,
-  hubungan counter) dan Patch Time-Machine antara dua versi patch.
+- **Advance Server** (`/advance-server`): nota patch eksperimental daripada Reddit JSON (di bawah kunci KV `advance_server_latest`) dengan sandaran webhook admin `POST /api/advance-server/manual`.
 
 ## Cron dan snapshot
 

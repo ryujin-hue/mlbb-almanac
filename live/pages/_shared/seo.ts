@@ -113,33 +113,6 @@ export function buildSeoForPath(
       160
     );
     imagePath = `/heroes/${segments[1]}/og`;
-  } else if (segments[0] === 'compare') {
-    const a = url.searchParams.get('a');
-    const b = url.searchParams.get('b');
-    const hero = url.searchParams.get('hero');
-    if (a && b) {
-      const left = titleFromSlug(a);
-      const right = titleFromSlug(b);
-      title = `${left} vs ${right} | MLBB Almanac`;
-      description = truncate(
-        `${left} berbanding ${right}: win rate, pick rate, ban rate, tier, peranan, lane dan hubungan counter.`,
-        160
-      );
-    } else if (hero) {
-      const name = titleFromSlug(hero);
-      title = `${name} — patch time-machine | MLBB Almanac`;
-      description = truncate(
-        `Sejarah imbangan ${name} antara dua versi patch: buff, nerf dan adjust dengan nilai lama dan baharu.`,
-        160
-      );
-    } else {
-      title = 'Compare heroes & patches | MLBB Almanac';
-      description = truncate(
-        'Banding dua hero secara langsung, atau lihat bagaimana imbangan satu hero berubah antara dua versi patch.',
-        160
-      );
-    }
-    imagePath = '/compare/og';
   } else if (segments.length === 0) {
     title = 'MLBB Almanac — win rate, tier list & patch history';
     description = truncate(
@@ -231,8 +204,5 @@ export function isSeoRoute(pathname: string): boolean {
     // `/heroes/<slug>` ya; `/heroes/<slug>/og` tidak - itu kad PNG.
     return segments.length === 2;
   }
-  return (
-    segments.length === 1 &&
-    segments[0] === 'compare'
-  );
+  return false;
 }

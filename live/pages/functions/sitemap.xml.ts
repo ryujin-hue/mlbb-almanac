@@ -50,8 +50,8 @@ export const onRequest: PagesFunction = async ({ request }) => {
     ['/movers', '0.8'],
     ['/patches', '0.8'],
     ['/patch-notes', '0.7'],
+    ['/advance-server', '0.8'],
     ['/items', '0.8'],
-    ['/compare', '0.8'],
     ['/data', '0.6'],
   ];
   for (const [path, priority] of staticRoutes) {

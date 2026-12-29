@@ -54,6 +54,44 @@ export interface PatchNotesPayload {
   message?: string;
 }
 
+export type AdvanceCategory = 'BUFF' | 'NERF' | 'ADJUST' | 'REVAMP' | 'NEW';
+export type AdvanceEntryKind = 'hero' | 'item' | 'system';
+
+export interface AdvanceServerChange {
+  name: string;
+  slug: string;
+  kind: AdvanceEntryKind;
+  category: AdvanceCategory;
+  summary: string;
+  details: string[];
+}
+
+export interface AdvancePostMeta {
+  title: string;
+  version: string | null;
+  date: string | null;
+  url: string;
+}
+
+export interface AdvanceServerPayload {
+  available: boolean;
+  experimental: true;
+  source: string;
+  source_url: string;
+  fetched_at: string;
+  patch_version: string | null;
+  date: string | null;
+  title: string | null;
+  post_url: string | null;
+  is_manual: boolean;
+  count: number;
+  changes: AdvanceServerChange[];
+  recent_posts: AdvancePostMeta[];
+  raw_excerpt?: string;
+  reason?: string;
+  message?: string;
+}
+
 /** Turnamen MLBB daripada PandaScore. */
 export interface Tournament {
   id: number;
@@ -110,6 +148,9 @@ export interface AlmanacData {
   apiMeta: ApiMeta | null;
   patchNotes: PatchNotesPayload | null;
   patchNotesStatus: 'loading' | 'ready' | 'error';
+  advanceServer: AdvanceServerPayload | null;
+  advanceServerStatus: 'loading' | 'ready' | 'error';
+  advanceByHeroSlug: Map<string, AdvanceServerChange[]>;
   tournaments: TournamentsPayload | null;
   tournamentsStatus: 'loading' | 'ready' | 'error';
   reload: () => void;
@@ -134,6 +175,10 @@ export function AlmanacProvider({ children }: { children: ReactNode }) {
   const [archiveError, setArchiveError] = useState<string | null>(null);
   const [patchNotes, setPatchNotes] = useState<PatchNotesPayload | null>(null);
   const [patchNotesStatus, setPatchNotesStatus] = useState<'loading' | 'ready' | 'error'>(
+    'loading'
+  );
+  const [advanceServer, setAdvanceServer] = useState<AdvanceServerPayload | null>(null);
+  const [advanceServerStatus, setAdvanceServerStatus] = useState<'loading' | 'ready' | 'error'>(
     'loading'
   );
   const [tournaments, setTournaments] = useState<TournamentsPayload | null>(null);
@@ -288,6 +333,44 @@ export function AlmanacProvider({ children }: { children: ReactNode }) {
     };
   }, [nonce]);
 
+  // Advance Server (Reddit JSON / input manual admin) - diasingkan daripada Original Server.
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
+
+    setAdvanceServerStatus('loading');
+    const timeout = window.setTimeout(() => controller.abort(), 15_000);
+
+    fetchJson<AdvanceServerPayload>(API.advanceServer(), { signal: controller.signal })
+      .then((data) => {
+        if (cancelled) return;
+        setAdvanceServer(data);
+        setAdvanceServerStatus(data.available ? 'ready' : 'error');
+      })
+      .catch(() => {
+        if (!cancelled) setAdvanceServerStatus('error');
+      })
+      .finally(() => window.clearTimeout(timeout));
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [nonce]);
+
+  const advanceByHeroSlug = useMemo(() => {
+    const map = new Map<string, AdvanceServerChange[]>();
+    if (!advanceServer?.available) return map;
+    for (const change of advanceServer.changes ?? []) {
+      if (change.kind !== 'hero' || !change.slug) continue;
+      const list = map.get(change.slug) ?? [];
+      list.push(change);
+      map.set(change.slug, list);
+    }
+    return map;
+  }, [advanceServer]);
+
   // Turnamen MLBB (PandaScore).
   useEffect(() => {
     const controller = new AbortController();
@@ -325,6 +408,9 @@ export function AlmanacProvider({ children }: { children: ReactNode }) {
       apiMeta,
       patchNotes,
       patchNotesStatus,
+      advanceServer,
+      advanceServerStatus,
+      advanceByHeroSlug,
       tournaments,
       tournamentsStatus,
       reload,
@@ -343,6 +429,9 @@ export function AlmanacProvider({ children }: { children: ReactNode }) {
       apiMeta,
       patchNotes,
       patchNotesStatus,
+      advanceServer,
+      advanceServerStatus,
+      advanceByHeroSlug,
       tournaments,
       tournamentsStatus,
       reload,

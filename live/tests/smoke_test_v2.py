@@ -140,8 +140,8 @@ def main() -> int:
                     "Movers",
                     "Patches",
                     "Patch Notes",
+                    "Advance Server",
                     "Items",
-                    "Compare",
                     "Data",
                 ],
                 str(nav_links),
@@ -164,15 +164,13 @@ def main() -> int:
             ck("footer: lesen CC BY-SA", "cc by-sa" in foot)
             ck("footer: bukan berafiliasi dengan Moonton", "moonton" in foot and "berafiliasi" in foot)
 
-            # ------------------------------------------ 1d. Hero vs hero compare
-            body = goto("/compare?a=fanny&b=ling", wait=".pagehead__title")
-            ck("Compare: halaman dipapar", "Compare" in body or "vs" in body.lower())
+            # ------------------------------------------ 1d. Advance Server
+            body = goto("/advance-server", wait=".pagehead__title")
+            ck("Advance Server: halaman dipapar", "Advance Server" in body)
             ck(
-                "Compare: dua kolum dikongsi",
-                len(page.query_selector_all(".cmp__row, .cmp")) >= 1,
-                str(len(page.query_selector_all(".cmp__row"))),
+                "Advance Server: lencana amaran eksperimental",
+                "EXPERIMENTAL / BELUM RASMI" in body,
             )
-            ck("Compare: keadaan dalam URL", "a=fanny" in page.url, page.url)
 
             # ------------------------------------------------- 2. routing
             page.click(".topnav__link:has-text('Patches')")
@@ -414,21 +412,21 @@ def main() -> int:
             ck("Mobile: bar bawah kelihatan", mp.is_visible(".dock"))
             ck("Mobile: bar atas desktop tersembunyi", not mp.is_visible(".topnav"))
             ck(
-                "Mobile: dock 5 item (Heroes, Meta, Patches, Items, More)",
+                "Mobile: dock 5 item (Heroes, Meta, Advance, Items, More)",
                 len(mp.query_selector_all(".dock__item")) == 5,
                 str(len(mp.query_selector_all(".dock__item"))),
             )
-            mp.click(".dock__item:has-text('Patches')")
+            mp.click(".dock__item:has-text('Advance')")
             mp.wait_for_timeout(1400)
-            ck("Mobile: dock -> /patches", mp.url.endswith("/patches"), mp.url)
+            ck("Mobile: dock -> /advance-server", mp.url.endswith("/advance-server"), mp.url)
             mp.goto(BASE + "/", wait_until="domcontentloaded", timeout=60000)
             mp.wait_for_timeout(2000)
             mp.click(".dock__item:has-text('More')")
             mp.wait_for_timeout(900)
             ck(
-                "Mobile: drawer More ada Movers + Compare + Data",
+                "Mobile: drawer More ada Movers + Patches + Data",
                 mp.is_visible(".drawer__item:has-text('Movers')")
-                and mp.is_visible(".drawer__item:has-text('Compare')")
+                and mp.is_visible(".drawer__item:has-text('Patches')")
                 and mp.is_visible(".drawer__item:has-text('Data')"),
             )
             # footer tidak tenggelam bawah tab bar

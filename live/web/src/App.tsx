@@ -1,7 +1,6 @@
-import { lazy, Suspense } from 'react';
-
 import { AlmanacProvider, useAlmanac } from './data/AlmanacContext';
 import { BottomNav, TopNav } from './components/shell';
+import { AdvanceServerPage } from './pages/AdvanceServerPage';
 import { DataPage } from './pages/DataPage';
 import { HeroDetailPage } from './pages/HeroDetailPage';
 import { HeroesPage } from './pages/HeroesPage';
@@ -13,13 +12,6 @@ import { PatchesPage } from './pages/PatchesPage';
 import { PatchNotesPage } from './pages/PatchNotesPage';
 import { formatDateTime, formatRelative } from './lib/format';
 import { Link, matchRoute, usePath, useScrollReset } from './router';
-
-/**
- * `/compare` dimuat secara lazy supaya bundle awal `/` kekal ringan.
- */
-const ComparePage = lazy(() =>
-  import('./pages/ComparePage').then((module) => ({ default: module.ComparePage }))
-);
 
 export default function App() {
   return (
@@ -100,6 +92,8 @@ function Routes({ path }: { path: string }) {
       );
     case 'patch-notes':
       return <PatchNotesPage />;
+    case 'advance-server':
+      return <AdvanceServerPage />;
     case 'items':
       return (
         <ItemsPage
@@ -108,26 +102,6 @@ function Routes({ path }: { path: string }) {
           archiveError={archiveError}
           reloadArchive={reloadArchive}
         />
-      );
-    case 'compare':
-      return (
-        <Suspense
-          fallback={
-            <div className="page" aria-hidden="true">
-              <div className="skel skel--strip" />
-              <div className="bentogrid">
-                <div className="bento--wide skel skel--stat" />
-                <div className="bento--wide skel skel--stat" />
-              </div>
-              <div className="skel skel--panel" />
-              <p className="sr-only" role="status">
-                Memuat Compare…
-              </p>
-            </div>
-          }
-        >
-          <ComparePage />
-        </Suspense>
       );
     case 'data':
       return <DataPage />;
@@ -163,8 +137,8 @@ function Footer() {
             <Link to="/meta">Meta</Link>
             <Link to="/movers">Movers</Link>
             <Link to="/patches">Patches</Link>
+            <Link to="/advance-server">Advance Server</Link>
             <Link to="/items">Items</Link>
-            <Link to="/compare">Compare</Link>
             <Link to="/data">Data</Link>
           </nav>
         </div>

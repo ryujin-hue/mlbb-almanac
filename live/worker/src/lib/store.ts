@@ -23,6 +23,7 @@ import type { DatasetPayload, RuntimeMeta, StoredDataset } from '../types';
 
 const META_KEY = 'mlbb:meta:latest';
 const DATASET_KEY = 'mlbb:dataset:latest';
+const DATASET_HASH_KEY = 'mlbb:dataset:hash';
 const INDEX_KEY = 'mlbb:snap:index';
 const SNAPSHOT_PREFIX = 'mlbb:snap:';
 
@@ -47,7 +48,53 @@ export interface SnapshotIndex {
 
 let memoryMeta: RuntimeMeta | null = null;
 let memoryDataset: StoredDataset | null = null;
+let memoryHash: string | null = null;
 let memoryIndex: SnapshotIndex = { entries: [] };
+
+/**
+ * Kira hash SHA-256 deterministik berdasarkan kandungan data sebenar
+ * (kadar WR/PR/BR, tier, patch, dan kiraan entri) tanpa cap masa volatil.
+ * Digunakan untuk smart diffing supaya KV tidak ditulis semula bila data sama.
+ */
+export async function computeDatasetHash(payload: DatasetPayload): Promise<string> {
+  const canonical = {
+    patch: payload.manifest?.game_patch ?? null,
+    counts: {
+      heroes: payload.manifest?.counts?.heroes ?? 0,
+      items: payload.manifest?.counts?.items ?? 0,
+      counter_edges: payload.manifest?.counts?.counter_edges ?? 0,
+      rated_heroes: payload.manifest?.counts?.rated_heroes ?? 0,
+    },
+    heroes: [...(payload.heroes?.heroes ?? [])]
+      .map((hero) => ({
+        id: hero.id,
+        tier: hero.stats?.tier ?? null,
+        win_rate: hero.stats?.win_rate ?? null,
+        pick_rate: hero.stats?.pick_rate ?? null,
+        ban_rate: hero.stats?.ban_rate ?? null,
+        ranks: hero.stats?.rates_by_rank ?? null,
+      }))
+      .sort((a, b) => a.id.localeCompare(b.id)),
+  };
+
+  const encoded = new TextEncoder().encode(JSON.stringify(canonical));
+  const digest = await crypto.subtle.digest('SHA-256', encoded);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function readDatasetHash(kv?: KVNamespace): Promise<string | null> {
+  if (!kv) return memoryHash;
+  const value = await kv.get(DATASET_HASH_KEY);
+  if (value) memoryHash = value;
+  return value;
+}
+
+export async function writeDatasetHash(kv: KVNamespace | undefined, hash: string): Promise<void> {
+  memoryHash = hash;
+  if (kv) {
+    await kv.put(DATASET_HASH_KEY, hash);
+  }
+}
 
 export async function readMeta(kv?: KVNamespace): Promise<RuntimeMeta | null> {
   if (!kv) return memoryMeta;
@@ -146,6 +193,7 @@ export async function writeDataset(
 export function __resetMemoryState(): void {
   memoryMeta = null;
   memoryDataset = null;
+  memoryHash = null;
   memoryIndex = { entries: [] };
 }
 

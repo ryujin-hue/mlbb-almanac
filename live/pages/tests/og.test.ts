@@ -28,7 +28,7 @@ import {
   isSeoRoute,
   normalizeOrigin,
 } from '../_shared/seo';
-import { buildCompareOgSvg, buildSiteOgSvg } from '../_shared/og-extra';
+import { buildSiteOgSvg } from '../_shared/og-extra';
 import { buildFallbackSvg, buildOgSvg, type OgHeroCard } from '../_shared/og-card';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -104,7 +104,6 @@ describe('isSeoRoute', () => {
   it('laluan utama dan halaman utama', () => {
     expect(isSeoRoute('/')).toBe(true);
     expect(isSeoRoute('/heroes')).toBe(false);
-    expect(isSeoRoute('/compare')).toBe(true);
   });
 
   it('detail hero ya, endpoint PNG bukan', () => {
@@ -125,27 +124,11 @@ describe('buildSeoForPath', () => {
     expect(seo?.title).toContain('Alucard');
   });
 
-  it('compare: tajuk mengandungi kedua-dua hero', () => {
-    const seo = buildSeoForPath(
-      new URL('https://mlbb-almanac.pages.dev/compare?a=fanny&b=ling')
-    );
-    expect(seo?.title).toContain('Fanny');
-    expect(seo?.title).toContain('Ling');
-    expect(seo?.imageUrl).toBe('https://mlbb-almanac.pages.dev/compare/og');
-  });
-
-  it('compare: mod patch time-machine', () => {
-    const seo = buildSeoForPath(
-      new URL('https://mlbb-almanac.pages.dev/compare?hero=alucard&from=2.2.9&to=2.2.23')
-    );
-    expect(seo?.title).toContain('Alucard');
-  });
-
   it('semua og:image adalah URL absolut https', () => {
     const paths = [
       '/',
       '/heroes/alucard',
-      '/compare?a=fanny&b=ling',
+      '/advance-server',
       '/items',
       '/patches/2.2.23',
     ];
@@ -211,18 +194,6 @@ describe('kad OG -> PNG', () => {
 
   it('kad lalai dirasterize kepada PNG sah lebih 5 KB', () => {
     const png = rasterize(buildFallbackSvg('https://mlbb-almanac.pages.dev'));
-    expect(isPng(png)).toBe(true);
-    expect(png.byteLength).toBeGreaterThan(5 * 1024);
-  });
-
-  it('kad compare dirasterize kepada PNG sah lebih 5 KB', () => {
-    const png = rasterize(
-      buildCompareOgSvg({
-        left: { name: 'Fanny', tier: 'C', winRate: 42.93 },
-        right: { name: 'Ling', tier: 'A', winRate: 52.4 },
-        sourceUrl: 'https://mlbb-almanac.pages.dev/compare',
-      })
-    );
     expect(isPng(png)).toBe(true);
     expect(png.byteLength).toBeGreaterThan(5 * 1024);
   });

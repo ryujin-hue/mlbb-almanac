@@ -130,6 +130,7 @@ export const API = {
   snapshots: () => '/api/snapshots',
   meta: () => '/api/meta',
   patchNotes: () => '/api/patch-notes',
+  advanceServer: () => '/api/advance-server',
   tournaments: () => '/api/tournaments',
 } as const;
 

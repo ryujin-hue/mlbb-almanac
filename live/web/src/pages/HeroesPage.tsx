@@ -20,7 +20,7 @@ interface Props {
 }
 
 export function HeroesPage({ archive }: Props) {
-  const { heroes, deltas, status } = useAlmanac();
+  const { heroes, deltas, status, advanceByHeroSlug } = useAlmanac();
   const meta = useHeroFilters();
   const mover = useMoverParams();
   const [filterOpen, setFilterOpen] = useState(false);
@@ -165,8 +165,8 @@ export function HeroesPage({ archive }: Props) {
           <Link to="/patches" className="btn btn--sm masthead__cta masthead__cta--gold">
             Arkib Patch
           </Link>
-          <Link to="/compare" className="btn btn--sm btn--ghost masthead__cta">
-            Bandingkan
+          <Link to="/advance-server" className="btn btn--sm btn--ghost masthead__cta">
+            Advance Server
           </Link>
         </nav>
       </section>
@@ -321,6 +321,9 @@ export function HeroesPage({ archive }: Props) {
         <div className="herogrid">
           {visible.map((hero) => {
             const note = archiveNotes.get(hero.id);
+            const heroSlug = hero.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+            const advChanges = advanceByHeroSlug.get(hero.id) ?? advanceByHeroSlug.get(heroSlug);
+            const advTop = advChanges?.[0];
             return (
               <article className="hcard" key={hero.id}>
                 <Link to={`/heroes/${hero.id}`} className="hcard__link">
@@ -370,6 +373,14 @@ export function HeroesPage({ archive }: Props) {
                     ) : (
                       <span className="hcard__arch-v muted">Tiada nota patch</span>
                     )}
+                    {advTop ? (
+                      <span
+                        className="adv-mini"
+                        title={`Perubahan Advance Server (${advTop.category})`}
+                      >
+                        ADV · {advTop.category}
+                      </span>
+                    ) : null}
                   </div>
                 </Link>
               </article>
@@ -394,6 +405,9 @@ export function HeroesPage({ archive }: Props) {
             <tbody>
               {visible.map((hero) => {
                 const note = archiveNotes.get(hero.id);
+                const heroSlug = hero.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+                const advChanges = advanceByHeroSlug.get(hero.id) ?? advanceByHeroSlug.get(heroSlug);
+                const advTop = advChanges?.[0];
                 return (
                   <tr key={hero.id}>
                     <td>
@@ -406,6 +420,11 @@ export function HeroesPage({ archive }: Props) {
                           size={26}
                         />
                         <span>{hero.name}</span>
+                        {advTop ? (
+                          <span className="adv-mini" title={`Advance Server (${advTop.category})`}>
+                            ADV
+                          </span>
+                        ) : null}
                       </Link>
                     </td>
                     <td>

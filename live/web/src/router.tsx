@@ -12,8 +12,8 @@
  *   /patches           Indeks patch
  *   /patches/:version  Detail patch
  *   /patch-notes       Patch notes daripada MLBB Hub
+ *   /advance-server    Nota patch eksperimental Advance Server
  *   /items             Katalog item
- *   /compare           Perbandingan hero & patch
  *   /data              Data, sumber, snapshot
  *
  * Query string digunakan untuk menyimpan keadaan paparan (rank, sort, carian,
@@ -85,8 +85,8 @@ export type RouteName =
   | 'patches'
   | 'patch'
   | 'patch-notes'
+  | 'advance-server'
   | 'items'
-  | 'compare'
   | 'data';
 
 export interface Route {
@@ -111,8 +111,8 @@ export function matchRoute(path: string): Route {
     return { name: 'patch', params: { version: decodeURIComponent(segments[1] ?? '') } };
   }
   if (segments[0] === 'patch-notes') return { name: 'patch-notes', params: {} };
+  if (segments[0] === 'advance-server') return { name: 'advance-server', params: {} };
   if (segments[0] === 'items') return { name: 'items', params: {} };
-  if (segments[0] === 'compare') return { name: 'compare', params: {} };
   if (segments[0] === 'data') return { name: 'data', params: {} };
   return { name: 'heroes', params: {} };
 }

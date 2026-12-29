@@ -236,13 +236,12 @@ def main() -> int:
             str(nav_links),
         )
 
-        # 1d. Compare
-        body = load("/compare?a=fanny&b=ling", wait=".pagehead__title")
-        ck("Compare: halaman dipapar", "Compare" in body or "vs" in body.lower())
+        # 1d. Advance Server
+        body = load("/advance-server", wait=".pagehead__title")
+        ck("Advance Server: halaman dipapar", "Advance Server" in body)
         ck(
-            "Compare: dua kolum dikongsi",
-            len(page.query_selector_all(".cmp__row, .cmp")) >= 1,
-            str(len(page.query_selector_all(".cmp__row"))),
+            "Advance Server: lencana amaran eksperimental",
+            "EXPERIMENTAL / BELUM RASMI" in body,
         )
 
         # 2. Meta (halaman ringkasan)
@@ -307,7 +306,6 @@ def main() -> int:
         if "pages.dev" in BASE:
             for label, path in (
                 ("hero", "/heroes/lancelot/og"),
-                ("compare", "/compare/og?a=fanny&b=ling"),
                 ("laman", "/og/site"),
             ):
                 try:
@@ -335,7 +333,6 @@ def main() -> int:
             # JavaScript, jadi tag mesti ada dalam HTML yang dihantar.
             for label, path in (
                 ("hero", "/heroes/lancelot"),
-                ("compare", "/compare?a=fanny&b=ling"),
                 ("laman", "/"),
             ):
                 try:
@@ -430,10 +427,10 @@ def main() -> int:
         mp.click(".dock__item:has-text('More')")
         mp.wait_for_timeout(900)
         ck(
-            "mobile: drawer More ada Movers + Patch Notes + Compare + Data",
+            "mobile: drawer More ada Movers + Patches + Patch Notes + Data",
             mp.is_visible(".drawer__item:has-text('Movers')")
+            and mp.is_visible(".drawer__item:has-text('Patches')")
             and mp.is_visible(".drawer__item:has-text('Patch Notes')")
-            and mp.is_visible(".drawer__item:has-text('Compare')")
             and mp.is_visible(".drawer__item:has-text('Data')"),
         )
         mctx.close()

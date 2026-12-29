@@ -92,7 +92,7 @@ export function HeroDetailPage({
   archiveError,
   reloadArchive,
 }: Props) {
-  const { heroes, deltas } = useAlmanac();
+  const { heroes, deltas, advanceByHeroSlug, advanceServer } = useAlmanac();
   const [detail, setDetail] = useState<HeroDetailResponse | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
@@ -204,6 +204,9 @@ export function HeroDetailPage({
   }
 
   const name = hero.name;
+  const heroSlug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const advChanges = advanceByHeroSlug.get(heroId) ?? advanceByHeroSlug.get(heroSlug) ?? [];
+  const advTop = advChanges[0] ?? null;
 
   return (
     <div className="page page--detail">
@@ -227,6 +230,14 @@ export function HeroDetailPage({
             <span>{hero.roles.join(' · ') || '—'}</span>
             {hero.damage_type ? <span className="tag">{hero.damage_type}</span> : null}
             <Delta value={delta?.tier_score_delta ?? null} />
+            {advTop ? (
+              <Link
+                to={`/advance-server?hero=${encodeURIComponent(advTop.slug)}`}
+                className="adv-mini adv-mini--link"
+              >
+                ADV · {advTop.category}
+              </Link>
+            ) : null}
           </div>
         </div>
         <div className="detailhead__share">
@@ -238,6 +249,21 @@ export function HeroDetailPage({
           />
         </div>
       </header>
+
+      {advTop ? (
+        <Link
+          to={`/advance-server?hero=${encodeURIComponent(advTop.slug)}`}
+          className="adv-hero-notice"
+        >
+          <span className="adv-exp-badge adv-exp-badge--sm">EXPERIMENTAL</span>
+          <span className="adv-hero-notice__text">
+            <strong>{name}</strong> ada perubahan aktif di Advance Server
+            {advanceServer?.patch_version ? ` (${advanceServer.patch_version})` : ''}:{' '}
+            <span>{advTop.summary}</span>
+          </span>
+          <span className="adv-hero-notice__cta">Lihat →</span>
+        </Link>
+      ) : null}
 
       <div className="tabs" role="tablist">
         <button
