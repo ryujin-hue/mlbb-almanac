@@ -181,6 +181,9 @@ function renderImage(line: string): ReactNode {
         decoding="async"
         width={720}
         height={405}
+        onError={(event) => {
+          event.currentTarget.style.display = 'none';
+        }}
       />
       {alt ? <figcaption>{alt}</figcaption> : null}
     </figure>

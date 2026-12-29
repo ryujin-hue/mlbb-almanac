@@ -15,6 +15,7 @@ import {
   ErrorState,
   PatchTag,
   Portrait,
+  SafeImg,
   StateBlock,
   TierBadge,
   UnverifiedTag,
@@ -176,8 +177,18 @@ export function HeroDetailPage({
 
   if (status === 'loading') {
     return (
-      <div className="page">
-        <div className="state">Memuat detail hero…</div>
+      <div className="page page--detail">
+        <div className="skel skel--strip" aria-hidden="true" />
+        <div className="skel skel--card" style={{ height: 98 }} aria-hidden="true" />
+        <div className="kpirow" aria-hidden="true">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div className="skel skel--stat" key={index} />
+          ))}
+        </div>
+        <div className="skel skel--panel" aria-hidden="true" />
+        <p className="sr-only" role="status">
+          Memuat detail hero…
+        </p>
       </div>
     );
   }
@@ -380,11 +391,13 @@ export function HeroDetailPage({
               <ul className="skills">
                 {hero.skills.map((skill) => (
                   <li className="skills__row" key={skill.id}>
-                    {skill.icon_url ? (
-                      <img className="skills__icon" src={skill.icon_url} alt="" width={40} height={40} loading="lazy" />
-                    ) : (
-                      <span className="skills__icon skills__icon--empty" aria-hidden="true" />
-                    )}
+                    <SafeImg
+                      src={skill.icon_url}
+                      width={40}
+                      height={40}
+                      className="skills__icon"
+                      fallbackText={(skill.label || skill.type || 'S').slice(0, 2).toUpperCase()}
+                    />
                     <div className="skills__text">
                       <div className="skills__name">
                         <span>{skill.name}</span>

@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { useAlmanac, type PatchNoteArticle } from '../data/AlmanacContext';
 import { formatDateTime } from '../lib/format';
 import { Link } from '../router';
-import { EmptyState, ErrorState, Icon, Panel, StateBlock } from '../components/ui';
+import { EmptyState, ErrorState, Icon, Panel, SafeImg, StateBlock } from '../components/ui';
 
 const SOURCE_URL = 'https://mlbbhub.com/news/';
 
@@ -122,6 +122,8 @@ export function PatchNotesPage() {
             <EmptyState
               title="Tiada artikel sepadan"
               detail="Cuba versi patch lain, atau kosongkan carian."
+              actionLabel="Reset carian"
+              onAction={() => setQuery('')}
             />
           ) : (
             <ul className="notelist">
@@ -132,15 +134,14 @@ export function PatchNotesPage() {
                   <li className="notecard" key={article.url}>
                     <div className="notecard__grid">
                       {article.image ? (
-                        <img
+                        <SafeImg
                           className="notecard__img"
                           src={article.image}
                           alt=""
-                          loading="lazy"
-                          decoding="async"
                           width={320}
                           height={180}
                           referrerPolicy="no-referrer"
+                          hideOnError
                         />
                       ) : null}
                       <div className="notecard__body">

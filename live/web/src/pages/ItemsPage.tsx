@@ -7,7 +7,7 @@
  */
 import { useMemo, useState } from 'react';
 
-import { ChangeValue, EmptyState, ErrorState, Icon, PatchTag } from '../components/ui';
+import { ChangeValue, EmptyState, ErrorState, Icon, PatchTag, SafeImg } from '../components/ui';
 import type { ArchiveIndex } from '../data/archive';
 import { formatNumber } from '../lib/format';
 import { Link } from '../router';
@@ -90,8 +90,16 @@ export function ItemsPage({ archive, archiveStatus, archiveError, reloadArchive 
 
   if (archiveStatus === 'loading') {
     return (
-      <div className="page">
-        <div className="state">Memuat katalog item…</div>
+      <div className="page page--items">
+        <div className="skel skel--strip" aria-hidden="true" />
+        <div className="itemgrid" aria-hidden="true">
+          {Array.from({ length: 15 }, (_, index) => (
+            <div className="skel skel--icard" key={index} />
+          ))}
+        </div>
+        <p className="sr-only" role="status">
+          Memuat katalog item…
+        </p>
       </div>
     );
   }
@@ -190,7 +198,15 @@ export function ItemsPage({ archive, archiveStatus, archiveError, reloadArchive 
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState title="Tiada item yang sepadan" detail="Cuba nama lain atau pilih kategori Semua." />
+        <EmptyState
+          title="Tiada item yang sepadan"
+          detail="Cuba nama lain atau pilih kategori Semua."
+          actionLabel="Reset filter"
+          onAction={() => {
+            setQuery('');
+            setCategory('all');
+          }}
+        />
       ) : mode === 'cards' ? (
         <div className="itemgrid">
           {filtered.map((item) => {
@@ -208,9 +224,12 @@ export function ItemsPage({ archive, archiveStatus, archiveError, reloadArchive 
                   aria-expanded={expanded}
                 >
                   <span className="icard__img">
-                    {item.image ? (
-                      <img src={item.image} alt="" width={36} height={36} loading="lazy" decoding="async" />
-                    ) : null}
+                    <SafeImg
+                      src={item.image}
+                      width={36}
+                      height={36}
+                      fallbackText={item.item.slice(0, 1).toUpperCase()}
+                    />
                   </span>
                   <span className="icard__id">
                     <span className="icard__name">{item.item}</span>

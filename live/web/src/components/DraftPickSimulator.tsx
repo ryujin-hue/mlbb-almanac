@@ -30,7 +30,7 @@ import {
   type DraftTeam,
   type HeroFilter,
 } from '../lib/draft';
-import { Icon, TierBadge } from './ui';
+import { Icon, SafeImg, TierBadge } from './ui';
 
 function toDraftHero(hero: {
   id: string;
@@ -129,15 +129,13 @@ function TeamColumn({ team, state, heroes, analysis, activeStep }: TeamColumnPro
                 }}
               >
                 <span className="font-mono text-[10px] font-bold text-muted">P{index + 1}</span>
-                {hero?.portraitUrl ? (
-                  <img
+                {hero ? (
+                  <SafeImg
                     src={hero.portraitUrl}
-                    alt=""
                     width={28}
                     height={28}
-                    loading="lazy"
-                    decoding="async"
                     className="h-7 w-7 shrink-0 rounded-sm border border-line object-cover"
+                    fallbackText={hero.name.slice(0, 1).toUpperCase()}
                   />
                 ) : (
                   <span
@@ -187,15 +185,13 @@ function TeamColumn({ team, state, heroes, analysis, activeStep }: TeamColumnPro
                 className={`draft-ban-slot${isNext ? ' draft-ban-slot--active' : ''}`}
               >
                 <span className="draft-ban-slot__code">B{index + 1}</span>
-                {hero?.portraitUrl ? (
-                  <img
+                {hero ? (
+                  <SafeImg
                     src={hero.portraitUrl}
-                    alt=""
                     width={22}
                     height={22}
-                    loading="lazy"
-                    decoding="async"
                     className="h-5 w-5 rounded-xs object-cover opacity-55 grayscale"
+                    fallbackText={hero.name.slice(0, 1).toUpperCase()}
                   />
                 ) : null}
                 <span className="draft-ban-slot__name">{hero ? hero.name : '—'}</span>
@@ -439,7 +435,7 @@ export function DraftPickSimulator() {
             )}
           </div>
 
-          <div className="grid max-h-[500px] grid-cols-3 gap-1.5 overflow-y-auto pr-0.5 sm:grid-cols-4 lg:grid-cols-5">
+          <div className="draft-pool-list grid max-h-[500px] grid-cols-3 gap-1.5 overflow-y-auto pr-0.5 sm:grid-cols-4 lg:grid-cols-5">
             {visiblePool.map((hero) => {
               const available = isHeroAvailable(state, hero.id);
               const isSelected = state.selected === hero.id;
@@ -460,22 +456,13 @@ export function DraftPickSimulator() {
                       : `${hero.name} sudah diambil`
                   }
                 >
-                  {hero.portraitUrl ? (
-                    <img
-                      src={hero.portraitUrl}
-                      alt=""
-                      width={34}
-                      height={34}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-8 w-8 rounded-sm border border-line object-cover"
-                    />
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="inline-block h-8 w-8 rounded-sm border border-line bg-surface2"
-                    />
-                  )}
+                  <SafeImg
+                    src={hero.portraitUrl}
+                    width={34}
+                    height={34}
+                    className="h-8 w-8 rounded-sm border border-line object-cover"
+                    fallbackText={hero.name.slice(0, 1).toUpperCase()}
+                  />
                   <span className="w-full truncate text-center font-semibold text-ink">
                     {hero.name}
                   </span>
@@ -483,9 +470,19 @@ export function DraftPickSimulator() {
               );
             })}
             {visiblePool.length === 0 ? (
-              <p className="col-span-full py-6 text-center text-xs text-muted">
-                Tiada hero sepadan dengan penapis.
-              </p>
+              <div className="col-span-full py-6 text-center">
+                <p className="m-0 mb-2 text-xs text-muted">Tiada hero sepadan dengan penapis.</p>
+                <button
+                  type="button"
+                  className="btn btn--sm"
+                  onClick={() => {
+                    setSearchText('');
+                    setFilter({ query: '', role: null, lane: null, damageType: null });
+                  }}
+                >
+                  Reset penapis
+                </button>
+              </div>
             ) : null}
           </div>
         </section>

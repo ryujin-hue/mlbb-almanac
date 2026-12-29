@@ -96,11 +96,9 @@ export function HeroesPage({ archive }: Props) {
           onClick={() => meta.setSort(key)}
         >
           {label}
-          {active ? (
-            <span className="tbl__sort-arrow" aria-hidden="true">
-              {meta.desc ? '↓' : '↑'}
-            </span>
-          ) : null}
+          <span className="tbl__sort-arrow" aria-hidden="true">
+            {active ? (meta.desc ? '↓' : '↑') : ''}
+          </span>
         </button>
       </th>
     );
@@ -109,9 +107,12 @@ export function HeroesPage({ archive }: Props) {
   if (status === 'loading' && heroes.length === 0) {
     return (
       <div className="page page--heroes">
+        <div className="toolbar" aria-hidden="true">
+          <div className="skel skel--strip" />
+        </div>
         <div className="herogrid" aria-hidden="true">
           {Array.from({ length: 15 }, (_, index) => (
-            <div className="hcard skel skel--card" key={index} />
+            <div className="skel skel--hcard" key={index} />
           ))}
         </div>
         <p className="sr-only" role="status">

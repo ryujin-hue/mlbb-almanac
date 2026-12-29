@@ -5,7 +5,7 @@
  */
 import { useMemo, useState } from 'react';
 
-import { ErrorState, Icon, PatchTag } from '../components/ui';
+import { EmptyState, ErrorState, Icon, PatchTag } from '../components/ui';
 import type { ArchiveIndex } from '../data/archive';
 import { Link } from '../router';
 
@@ -35,8 +35,13 @@ export function PatchesPage({ archive, archiveStatus, archiveError, reloadArchiv
 
   if (archiveStatus === 'loading') {
     return (
-      <div className="page">
-        <div className="state">Memuat arkib patch…</div>
+      <div className="page page--patches">
+        <div className="skel skel--strip" aria-hidden="true" />
+        <div className="skel skel--card" aria-hidden="true" />
+        <div className="skel skel--panel" aria-hidden="true" />
+        <p className="sr-only" role="status">
+          Memuat arkib patch…
+        </p>
       </div>
     );
   }
@@ -94,6 +99,14 @@ export function PatchesPage({ archive, archiveStatus, archiveError, reloadArchiv
         </div>
       </div>
 
+      {filtered.length === 0 ? (
+        <EmptyState
+          title="Tiada versi patch sepadan"
+          detail="Cuba nombor versi atau tahun lain."
+          actionLabel="Reset carian"
+          onAction={() => setQuery('')}
+        />
+      ) : (
       <div className="tablewrap">
         <table className="tbl">
           <thead>
@@ -138,6 +151,7 @@ export function PatchesPage({ archive, archiveStatus, archiveError, reloadArchiv
           </tbody>
         </table>
       </div>
+      )}
     </div>
   );
 }

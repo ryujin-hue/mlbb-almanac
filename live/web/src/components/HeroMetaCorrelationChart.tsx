@@ -233,9 +233,13 @@ export function HeroMetaCorrelationChart({
             alt=""
             width={40}
             height={40}
+            style={{ aspectRatio: '1 / 1' }}
             loading="lazy"
             decoding="async"
-            className="h-10 w-10 shrink-0 rounded-sm border border-line-soft object-cover"
+            className="h-10 w-10 shrink-0 rounded-sm border border-line-soft bg-surface2 object-cover"
+            onError={(event) => {
+              event.currentTarget.style.visibility = 'hidden';
+            }}
           />
         ) : null}
         <div className="min-w-0">

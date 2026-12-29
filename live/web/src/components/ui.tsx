@@ -4,7 +4,7 @@
  * Semua visual di laman ini dibina daripada token yang sama (lihat
  * styles.css): satu palet, satu tipografi, satu struktur jadual.
  */
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { formatPercent } from '../lib/format';
 
@@ -225,8 +225,66 @@ function roleColor(roles: readonly string[] | undefined): string {
 }
 
 /**
+ * Imej selamat dengan nisbah aspek terpelihara (tiada CLS) dan fallback bersih
+ * apabila URL tiada atau gagal dimuat.
+ */
+export function SafeImg({
+  src,
+  alt = '',
+  width,
+  height,
+  className = '',
+  fallbackText,
+  referrerPolicy,
+  hideOnError = false,
+}: {
+  src?: string | null | undefined;
+  alt?: string;
+  width: number;
+  height: number;
+  className?: string;
+  fallbackText?: string;
+  referrerPolicy?: 'no-referrer';
+  hideOnError?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
+  if (!src || failed) {
+    if (hideOnError) return null;
+    return (
+      <span
+        className={`safeimg safeimg--fallback ${className}`.trim()}
+        style={{ width, height, aspectRatio: `${width} / ${height}` }}
+        aria-hidden="true"
+      >
+        {fallbackText ?? ''}
+      </span>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={alt}
+      width={width}
+      height={height}
+      loading="lazy"
+      decoding="async"
+      referrerPolicy={referrerPolicy}
+      className={`safeimg ${className}`.trim()}
+      style={{ aspectRatio: `${width} / ${height}` }}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+/**
  * Potret hero. Kalau imej tiada (atau gagal dimuat), tunjuk inisial dengan
- * blok warna role.
+ * blok warna role dan tiada ikon imej rosak.
  */
 export function Portrait({
   name,
@@ -244,15 +302,20 @@ export function Portrait({
   const color = roleColor(roles);
   const initial = (name || '?').trim().charAt(0).toUpperCase();
   const src = iconUrl ?? portraitUrl ?? null;
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   return (
     <span
       className="portrait"
-      style={{ width: size, height: size, ['--role' as string]: color }}
+      style={{ width: size, height: size, aspectRatio: '1 / 1', ['--role' as string]: color }}
       aria-hidden="true"
     >
       <span className="portrait__fallback">{initial}</span>
-      {src ? (
+      {src && !failed ? (
         <img
           className="portrait__img"
           src={src}
@@ -261,9 +324,7 @@ export function Portrait({
           height={size}
           loading="lazy"
           decoding="async"
-          onError={(event) => {
-            event.currentTarget.style.display = 'none';
-          }}
+          onError={() => setFailed(true)}
         />
       ) : null}
     </span>

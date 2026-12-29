@@ -50,19 +50,21 @@ export class ErrorBoundary extends Component<Props, State> {
     return (
       <div
         role="alert"
-        className="rounded-md border border-line bg-surface p-4 text-sm text-ink"
+        className="rounded-md border border-line border-l-[3px] border-l-fall bg-surface p-4 text-sm text-ink"
       >
-        <p className="m-0 font-semibold text-live">Bahagian ini tidak dapat dipaparkan</p>
+        <p className="m-0 font-bold text-fall">Bahagian ini tidak dapat dipaparkan</p>
         <p className="mb-3 mt-1 text-muted">
           {this.props.feature
             ? `${this.props.feature} stopped. Data lain pada halaman ini masih berfungsi.`
             : 'Bahagian ini berhenti. Data lain pada halaman ini masih berfungsi.'}
         </p>
-        <p className="mb-3 mt-0 break-words font-mono text-xs text-muted">{error.message}</p>
+        <p className="mb-3 mt-0 break-words rounded-sm border border-line bg-bg px-2.5 py-2 font-mono text-xs text-silver">
+          {error.message}
+        </p>
         <button
           type="button"
           onClick={this.reset}
-          className="min-h-11 cursor-pointer rounded-sm border border-line bg-surface2 px-4 py-2 text-sm font-semibold text-ink hover:border-live"
+          className="btn btn--sm"
         >
           Cuba lagi
         </button>

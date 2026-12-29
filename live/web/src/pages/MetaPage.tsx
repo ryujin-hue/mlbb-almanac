@@ -69,11 +69,17 @@ export function MetaPage() {
 
   if (status === 'loading' && heroes.length === 0) {
     return (
-      <div className="page">
+      <div className="page page--meta">
+        <div className="skel skel--strip" aria-hidden="true" />
         <div className="kpirow" aria-hidden="true">
           {Array.from({ length: 4 }, (_, index) => (
-            <div className="skel skel--card" key={index} />
+            <div className="skel skel--stat" key={index} />
           ))}
+        </div>
+        <div className="skel skel--panel" aria-hidden="true" />
+        <div className="metacols" aria-hidden="true">
+          <div className="skel skel--panel" />
+          <div className="skel skel--panel" />
         </div>
         <p className="sr-only" role="status">
           Memuat dataset…

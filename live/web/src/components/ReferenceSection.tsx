@@ -76,25 +76,41 @@ export function ReferenceSection({ tables }: Props) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((row, rowIndex) => (
-              <tr key={rowIndex}>
-                {active.columns.map((column) => {
-                  const value = row[column] ?? '';
-                  const isLink = value.startsWith('http');
-                  return (
-                    <td key={column}>
-                      {isLink ? (
-                        <a href={value} target="_blank" rel="noreferrer noopener" className="ref__link">
-                          {value.replace(/^https?:\/\//, '').split('/')[0]}
-                        </a>
-                      ) : (
-                        value
-                      )}
-                    </td>
-                  );
-                })}
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={active.columns.length} className="muted" style={{ textAlign: 'center', padding: '18px 10px' }}>
+                  Tiada baris sepadan dengan &quot;{query}&quot;.{' '}
+                  <button
+                    type="button"
+                    className="btn btn--sm btn--ghost"
+                    style={{ marginLeft: 6 }}
+                    onClick={() => setQuery('')}
+                  >
+                    Reset carian
+                  </button>
+                </td>
               </tr>
-            ))}
+            ) : (
+              rows.map((row, rowIndex) => (
+                <tr key={rowIndex}>
+                  {active.columns.map((column) => {
+                    const value = row[column] ?? '';
+                    const isLink = value.startsWith('http');
+                    return (
+                      <td key={column}>
+                        {isLink ? (
+                          <a href={value} target="_blank" rel="noreferrer noopener" className="ref__link">
+                            {value.replace(/^https?:\/\//, '').split('/')[0]}
+                          </a>
+                        ) : (
+                          value
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>

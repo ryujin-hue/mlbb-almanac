@@ -5,11 +5,11 @@
  * Lengkap dengan bar statistik gabungan, penunjuk visual had 40% CDR,
  * dan amaran pasif unik (ikon SVG bersih tanpa emoji).
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { ShareCard } from '../components/ShareCard';
-import { EmptyState, ErrorState, Icon, Portrait, TierBadge } from '../components/ui';
+import { EmptyState, ErrorState, Icon, Portrait, SafeImg, TierBadge } from '../components/ui';
 import { useAlmanac } from '../data/AlmanacContext';
 import { archiveApi, type ArchiveReference } from '../data/archive';
 import { datasetApi, type DatasetItem } from '../data/dataset';
@@ -92,25 +92,13 @@ function formatStatValue(key: BuildStatKey, value: number): string {
 }
 
 function ItemIcon({ item, size = 34 }: { item: CatalogueItem; size?: number }) {
-  if (!item.image) {
-    return (
-      <span
-        aria-hidden="true"
-        className="inline-block shrink-0 rounded-sm border border-line bg-surface2"
-        style={{ width: size, height: size }}
-      />
-    );
-  }
   return (
-    <img
+    <SafeImg
       src={item.image}
-      alt=""
       width={size}
       height={size}
-      loading="lazy"
-      decoding="async"
       className="shrink-0 rounded-sm border border-line object-cover"
-      style={{ width: size, height: size }}
+      fallbackText={item.name.slice(0, 1).toUpperCase()}
     />
   );
 }
@@ -683,7 +671,7 @@ function HeroPicker({
           className="w-full"
         />
       </div>
-      <ul className="m-0 flex max-h-[210px] list-none flex-col gap-1 overflow-y-auto p-0">
+      <ul className="builder-list m-0 flex max-h-[210px] list-none flex-col gap-1 overflow-y-auto p-0">
         {filtered.map((hero) => (
           <li key={hero.id}>
             <button
@@ -791,7 +779,7 @@ function ItemCatalogue({
         {filtered.length} item{disabled ? ' · semua 6 slot penuh' : ''}
       </p>
 
-      <ul className="m-0 flex max-h-[540px] list-none flex-col gap-1 overflow-y-auto pr-0.5 p-0">
+      <ul className="builder-list m-0 flex max-h-[540px] list-none flex-col gap-1 overflow-y-auto pr-0.5 p-0">
         {filtered.map((item) => {
           const equipped = selectedIds.includes(item.id);
           return (
@@ -830,6 +818,11 @@ function ItemCatalogue({
             <EmptyState
               title="Tiada item yang sepadan"
               detail="Cuba nama lain atau pilih bucket Semua."
+              actionLabel="Reset filter"
+              onAction={() => {
+                setQuery('');
+                setBucket('all');
+              }}
             />
           </li>
         ) : null}
@@ -840,13 +833,21 @@ function ItemCatalogue({
 
 function ShareButton() {
   const [copied, setCopied] = useState(false);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const copy = () => {
     const url = window.location.href;
     if (!navigator.clipboard) return;
     void navigator.clipboard.writeText(url).then(() => {
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(() => setCopied(false), 2000);
     });
   };
 

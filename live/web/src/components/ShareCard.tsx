@@ -51,6 +51,13 @@ export function ShareCard({
   const [toast, setToast] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    };
+  }, []);
 
   const absoluteUrl = useCallback((): string => {
     const base = shareUrl ?? (typeof window !== 'undefined' ? window.location.href : '');
@@ -61,7 +68,8 @@ export function ShareCard({
 
   const flash = useCallback((message: string) => {
     setToast(message);
-    window.setTimeout(() => setToast(null), 2600);
+    if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setToast(null), 2600);
   }, []);
 
   // Tutup dengan Escape - modal mest boleh ditutup tanpa tetikus.
@@ -184,6 +192,7 @@ export function ShareCard({
               alt={`Kad dikongsi: ${title}`}
               width={1200}
               height={630}
+              style={{ aspectRatio: '1200 / 630' }}
               loading="lazy"
               decoding="async"
             />
