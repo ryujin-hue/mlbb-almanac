@@ -113,20 +113,6 @@ export function buildSeoForPath(
       160
     );
     imagePath = `/heroes/${segments[1]}/og`;
-  } else if (segments[0] === 'draft') {
-    title = 'Draft Pick Simulator 5v5 | MLBB Almanac';
-    description = truncate(
-      'Draf 5v5: 5 pick + 5 ban setiap pasukan, empat fasa, amaran komposisi dan cadangan counter. Pautan ini ialah draf.',
-      160
-    );
-    imagePath = '/draft/og';
-  } else if (segments[0] === 'builder') {
-    title = 'Build Calculator 6 Slot | MLBB Almanac';
-    description = truncate(
-      'Kalkulator build 6 slot: jumlah kos emas, bonus stat, cap cooldown reduction 40% dan amaran passive unik bertindan.',
-      160
-    );
-    imagePath = '/builder/og';
   } else if (segments[0] === 'compare') {
     const a = url.searchParams.get('a');
     const b = url.searchParams.get('b');
@@ -247,6 +233,6 @@ export function isSeoRoute(pathname: string): boolean {
   }
   return (
     segments.length === 1 &&
-    ['draft', 'builder', 'compare'].includes(segments[0] ?? '')
+    segments[0] === 'compare'
   );
 }

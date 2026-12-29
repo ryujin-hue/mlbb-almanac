@@ -1,7 +1,7 @@
 /**
  * Butang "Share / Preview Card" + pratonton kad OG.
  *
- * Setiap halaman yang ada kad PNG (hero, draf, builder) boleh dikongsi
+ * Setiap halaman yang ada kad PNG (hero, compare) boleh dikongsi
  * dengan satu ketikan. Kad itu sendiri ialah PNG 1200x630 yang dijana
  * Pages Function - jadi siapa sahaja yang membuka pautan nampak kad yang
  * sama seperti pratonton.

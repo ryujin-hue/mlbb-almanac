@@ -58,15 +58,13 @@ ditutup (503) - refresh menulis ke KV, jadi ia mesti sentiasa proving.
 Kunci KV: `mlbb:dataset:latest`, `mlbb:meta:latest`, `mlbb:snap:*`,
 `mlbb:patch-notes:v3:latest`, `mlbb:tournaments:latest`.
 
-## Carta & draf
+## Carta & perbandingan
 
 - **Carta patch vs meta** (tab ketiga detail hero): win/pick/ban merentas
   masa dengan setiap patch yang menyentuh hero dilukis pada paksi yang
   sama. Recharts dimuat secara lazy.
-- **Draft Pick Simulator** (`/draft`): 5 pick + 5 ban setiap pasukan,
-  empat fasa (Ban 1, Pick 1, Ban 2, Pick 2), amaran komposisi
-  (frontline, CC, nisbah damage) dan cadangan counter. Keadaan draf
-  duduk dalam URL, jadi pautan itu adalah draf.
+- **Compare** (`/compare`): perbandingan Hero vs Hero (kadar langsung, tier,
+  hubungan counter) dan Patch Time-Machine antara dua versi patch.
 
 ## Cron dan snapshot
 

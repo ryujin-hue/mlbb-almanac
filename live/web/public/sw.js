@@ -7,7 +7,7 @@
  *   - /api/heroes + /api/deltas: stale-while-revalidate, dan hasilnya
  *     dicache supaya aplikasi tetap punya data saat offline.
  */
-const VERSION = 'mlbb-almanac-v6';
+const VERSION = 'mlbb-almanac-v7';
 const SHELL_CACHE = `${VERSION}-shell`;
 const DATA_CACHE = `${VERSION}-data`;
 
@@ -23,10 +23,6 @@ const SHELL_ASSETS = [
   '/archive/core.json',
   '/archive/reference.json',
   '/archive/docs.json',
-  // Katalog item + dataset statik - membolehkan /builder dan /compare
-  // dibuka tanpa jaringan selepas lawatan pertama.
-  '/dataset/items.json',
-  '/dataset/heroes.json',
 ];
 
 self.addEventListener('install', (event) => {

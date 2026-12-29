@@ -51,8 +51,6 @@ export const onRequest: PagesFunction = async ({ request }) => {
     ['/patches', '0.8'],
     ['/patch-notes', '0.7'],
     ['/items', '0.8'],
-    ['/draft', '0.8'],
-    ['/builder', '0.8'],
     ['/compare', '0.8'],
     ['/data', '0.6'],
   ];

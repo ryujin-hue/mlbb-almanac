@@ -1,5 +1,5 @@
 /**
- * Kad Open Graph tambahan - build, compare dan kad laman.
+ * Kad Open Graph tambahan - compare dan kad laman.
  *
  * Semua kad perkongsi palet dan geometri yang sama seperti `og-card.ts`,
  * supaya satu halaman web tidak kelihatan seperti tiga produk berbeza.
@@ -71,64 +71,6 @@ function footer(sourceUrl: string | null | undefined, right: string): string {
   <text x="${OG_WIDTH - 90}" y="${OG_HEIGHT - 42}" text-anchor="end" font-size="22" fill="${COLORS.muted}">${escapeXml(
     right
   )}</text>`;
-}
-
-// ------------------------------------------------------------------- build
-
-export interface OgBuildCard {
-  heroName: string;
-  /** Nama item, ikut turutan slot. */
-  itemNames: readonly string[];
-  /** Jumlah kos emas (0 = belum dijumlah). */
-  totalGold: number | null;
-  sourceUrl?: string | null;
-}
-
-/** Kad "/builder" - hero, senarai item dan jumlah kos emas. */
-export function buildBuilderOgSvg(card: OgBuildCard): string {
-  const hero = escapeXml(card.heroName || 'Build');
-  const mark = escapeXml(initials(card.heroName || '?'));
-
-  const slots: string[] = [];
-  for (let index = 0; index < 6; index += 1) {
-    const name = card.itemNames[index];
-    const x = 90 + (index % 3) * 340;
-    const y = 250 + Math.floor(index / 3) * 118;
-    slots.push(
-      name
-        ? `<g>
-             <rect x="${x}" y="${y}" width="320" height="96" rx="12" fill="${COLORS.surface}" stroke="${COLORS.line}" stroke-width="1"/>
-             <rect x="${x + 16}" y="${y + 18}" width="60" height="60" rx="10" fill="${COLORS.surface2}" stroke="${COLORS.line}" stroke-width="1"/>
-             <text x="${x + 46}" y="${y + 57}" text-anchor="middle" font-size="22" font-weight="bold" fill="${COLORS.muted}">${escapeXml(
-               initials(name)
-             )}</text>
-             <text x="${x + 86}" y="${y + 45}" font-size="23" font-weight="bold" fill="${COLORS.text}">${escapeXml(
-               name.length > 16 ? `${name.slice(0, 15)}…` : name
-             )}</text>
-             <text x="${x + 86}" y="${y + 74}" font-size="18" fill="${COLORS.muted}">slot ${index + 1}</text>
-           </g>`
-        : `<g>
-             <rect x="${x}" y="${y}" width="320" height="96" rx="12" fill="none" stroke="${COLORS.line}" stroke-width="1" stroke-dasharray="5 5"/>
-             <text x="${x + 155}" y="${y + 58}" text-anchor="middle" font-size="20" fill="${COLORS.line}">slot ${index + 1}</text>
-           </g>`
-    );
-  }
-
-  const gold =
-    card.totalGold === null
-      ? '—'
-      : `${card.totalGold.toLocaleString('en-US')} gold`;
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}">
-  ${backdrop()}
-  <text x="90" y="180" font-size="64" font-weight="bold" fill="${COLORS.text}">${hero}</text>
-  <rect x="90" y="198" width="64" height="64" rx="14" fill="${COLORS.surface2}" stroke="${COLORS.live}" stroke-opacity="0.5" stroke-width="2"/>
-  <text x="122" y="240" text-anchor="middle" font-size="26" font-weight="bold" fill="${COLORS.live}">${mark}</text>
-  <text x="176" y="222" font-size="22" fill="${COLORS.muted}">6-SLOT BUILD</text>
-  <text x="176" y="252" font-size="26" font-weight="bold" fill="${COLORS.archive}">${escapeXml(gold)}</text>
-  ${slots.join('\n  ')}
-  ${footer(card.sourceUrl, 'build calculator')}
-</svg>`;
 }
 
 // ----------------------------------------------------------------- compare

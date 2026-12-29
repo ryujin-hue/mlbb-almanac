@@ -3,7 +3,6 @@ import { lazy, Suspense } from 'react';
 import { AlmanacProvider, useAlmanac } from './data/AlmanacContext';
 import { BottomNav, TopNav } from './components/shell';
 import { DataPage } from './pages/DataPage';
-import { DraftPage } from './pages/DraftPage';
 import { HeroDetailPage } from './pages/HeroDetailPage';
 import { HeroesPage } from './pages/HeroesPage';
 import { ItemsPage } from './pages/ItemsPage';
@@ -13,18 +12,11 @@ import { PatchDetailPage } from './pages/PatchDetailPage';
 import { PatchesPage } from './pages/PatchesPage';
 import { PatchNotesPage } from './pages/PatchNotesPage';
 import { formatDateTime, formatRelative } from './lib/format';
-import { matchRoute, usePath, useScrollReset } from './router';
+import { Link, matchRoute, usePath, useScrollReset } from './router';
 
 /**
- * Halaman berat dimuat secara lazy.
- *
- * `/builder` dan `/compare` ialah alat, bukan laluan utama - jadi ia
- * tidak perlu rides dalam bundle awal yang memuat `/`. Bundle utama
- * kekal ~95 KB.
+ * `/compare` dimuat secara lazy supaya bundle awal `/` kekal ringan.
  */
-const BuilderPage = lazy(() =>
-  import('./pages/BuilderPage').then((module) => ({ default: module.BuilderPage }))
-);
 const ComparePage = lazy(() =>
   import('./pages/ComparePage').then((module) => ({ default: module.ComparePage }))
 );
@@ -117,28 +109,6 @@ function Routes({ path }: { path: string }) {
           reloadArchive={reloadArchive}
         />
       );
-    case 'draft':
-      return <DraftPage />;
-    case 'builder':
-      return (
-        <Suspense
-          fallback={
-            <div className="page" aria-hidden="true">
-              <div className="skel skel--strip" />
-              <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
-                <div className="skel skel--builder" />
-                <div className="skel skel--builder" />
-                <div className="skel skel--builder" />
-              </div>
-              <p className="sr-only" role="status">
-                Memuat Build Calculator…
-              </p>
-            </div>
-          }
-        >
-          <BuilderPage />
-        </Suspense>
-      );
     case 'compare':
       return (
         <Suspense
@@ -176,14 +146,28 @@ function Footer() {
   return (
     <footer className="footer">
       <div className="wrap">
-        <p>
-          Data:{' '}
-          <a href="https://github.com/achedon12/mlbb" target="_blank" rel="noreferrer noopener">
-            MLBBDex mirror
-          </a>{' '}
-          (CC BY-SA 4.0 via Mobile Legends Wiki). Diperbarui {formatDateTime(updated)} UTC.
-          Tidak berafiliasi dengan Moonton.
-        </p>
+        <div className="footer__grid">
+          <div className="footer__brand">
+            <span className="footer__title">MLBB Almanac</span>
+            <p className="footer__copy">
+              Data:{' '}
+              <a href="https://github.com/achedon12/mlbb" target="_blank" rel="noreferrer noopener">
+                MLBBDex mirror
+              </a>{' '}
+              (CC BY-SA 4.0 via Mobile Legends Wiki). Diperbarui {formatDateTime(updated)} UTC.
+              Tidak berafiliasi dengan Moonton.
+            </p>
+          </div>
+          <nav className="footer__links" aria-label="Pautan pantas">
+            <Link to="/heroes">Heroes</Link>
+            <Link to="/meta">Meta</Link>
+            <Link to="/movers">Movers</Link>
+            <Link to="/patches">Patches</Link>
+            <Link to="/items">Items</Link>
+            <Link to="/compare">Compare</Link>
+            <Link to="/data">Data</Link>
+          </nav>
+        </div>
       </div>
     </footer>
   );

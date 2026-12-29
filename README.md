@@ -54,12 +54,12 @@ Most Mobile Legends references split historical patch notes from live ranked sta
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <strong>5v5 Draft &amp; 6-Slot Builder</strong><br />
-      Competitive 20-step ban/pick draft simulator with composition alerts, plus a 6-slot item calculator tracking the 40% CDR cap and unique passives.
+      <strong>Hero Compare &amp; Time-Machine</strong><br />
+      Dual-hero comparison matrix with counter lookup, plus a patch time-machine inspecting balance diffs between any two versions.
     </td>
     <td width="50%" valign="top">
       <strong>Server-Side Share Cards</strong><br />
-      Edge-rendered <code>1200×630</code> OpenGraph PNGs on <code>/heroes/&lt;slug&gt;/og</code>, <code>/draft/og</code>, <code>/builder/og</code>, and <code>/compare/og</code> for instant previews.
+      Edge-rendered <code>1200×630</code> OpenGraph PNGs on <code>/heroes/&lt;slug&gt;/og</code>, <code>/compare/og</code>, and <code>/og/site</code> for instant previews.
     </td>
   </tr>
 </table>
@@ -68,7 +68,7 @@ Most Mobile Legends references split historical patch notes from live ranked sta
 
 ## Routes
 
-Clean History API routing with URL query state — every filter, draft board, build, and comparison is directly shareable.
+Clean History API routing with URL query state — every filter, sort, view mode, and hero comparison is directly shareable.
 
 | Group | Route | Purpose |
 |---|---|---|
@@ -77,9 +77,7 @@ Clean History API routing with URL query state — every filter, draft board, bu
 | | `/meta` · `/movers` | Patch strip, headline KPIs, role win rates, tournament panel & delta movers |
 | **Archive** | `/patches` · `/patches/<version>` | Full patch index with per-hero, per-item & system `Old → New` diffs |
 | | `/patch-notes` · `/items` · `/data` | Linked MLBB Hub notes, 104-item catalogue & dataset health/source explorer |
-| **Tools** | `/draft` | 5v5 competitive draft simulator (`P1–P5` picks, `B1–B5` bans, counter hints) |
-| | `/builder` | 6-slot loadout builder with combined stat bars, CDR cap meter & passive checks |
-| | `/compare` | Dual-hero comparison matrix and two-version Patch Time-Machine |
+| **Analysis** | `/compare` | Dual-hero comparison matrix and two-version Patch Time-Machine |
 
 ---
 
@@ -132,7 +130,7 @@ cd .. && node --experimental-strip-types --import ./worker/tests/register-ts.mjs
 ### Verification
 
 ```bash
-cd live/web && npm test          # Web unit & DOM suite (vitest — 133 tests)
+cd live/web && npm test          # Web unit & DOM suite (vitest — 64 tests)
 npm test                         # Shared packages & Pages Functions (vitest)
 cd live/worker && npm test       # Worker API tests (node --test)
 cd archive && python3 -m pytest  # Archive dataset tests (pytest)

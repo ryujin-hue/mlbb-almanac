@@ -49,11 +49,10 @@ src/
   pages/                  satu fail satu laluan
   components/
     HeroMetaCorrelationChart.tsx  carta patch vs meta (Recharts, dimuat lazy)
-    DraftPickSimulator.tsx        draf 5v5
     ErrorBoundary.tsx             boundary ralat untuk ciri baharu
   lib/
     heroTrend.ts          normalisasi data carta (tulen, diuji)
-    draft.ts              state machine draf + heuristik (tulen, diuji)
+    compare.ts            logik perbandingan hero & patch time-machine (tulen, diuji)
 ```
 
 ## Laluan
@@ -66,9 +65,9 @@ src/
 | `/patches` `/patches/<version>` | senarai patch dan detail satu patch |
 | `/patch-notes` | artikel patch notes MLBB Hub |
 | `/items` | katalog 104 item |
+| `/compare` | bandingan Hero vs Hero & Patch Time-Machine |
 | `/data` | status dataset, snapshot, arkib, katalog API |
 | `/heroes/<slug>` | detail hero: Overview, Balance history, Patch vs meta |
-| `/draft` | Draft Pick Simulator 5v5 - keadaan dalam URL |
 
 Routing ikut **path**, bukan hash. Setiap halaman ada URL sendiri; filter
 (rank, sort, carian, role/lane/damage, kad/jadual) tinggal dalam query string,
@@ -87,8 +86,8 @@ GET /api/patch-notes  GET /api/tournaments
 
 `/api/hero-trend` menyusun siri win/pick/ban satu hero daripada snapshot
 KV (setiap snapshot ialah rate semua hero pada tarikhnya).
-`/api/counters` memulangkan matriks counter - draft simulator guna ia
-untuk mencadangkan counter kepada hero yang dikunci lawan.
+`/api/counters` memulangkan matriks counter - halaman `/compare` guna ia
+untuk memaparkan hubungan counter antara dua hero.
 
 Arkib (sejarah patch) **tidak** melalui Worker — ia dibina sebagai JSON
 statis daripada CSV arkib semasa build:
@@ -116,7 +115,7 @@ python3 ../tools/build_archive.py     # -> public/archive/{core,reference,docs}.
 
 ```bash
 npm test                       # semua (vitest, jsdom)
-npx vitest run tests/draft.test.ts
+npx vitest run tests/compare.test.ts
 ```
 
 Fail DOM memasang `// @vitest-environment jsdom` di baris pertama.

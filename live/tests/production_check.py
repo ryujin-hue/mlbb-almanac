@@ -232,39 +232,8 @@ def main() -> int:
         )
         ck(
             "nav: Heroes dulu, Meta kemudian",
-            nav_links[:2] == ["Heroes", "Meta"] and len(nav_links) == 10,
+            nav_links[:2] == ["Heroes", "Meta"] and len(nav_links) == 8,
             str(nav_links),
-        )
-
-        # 1b. Draft Pick Simulator
-        body = load("/draft", wait=".pagehead__title")
-        ck("Draft: tajuk halaman", "Draft" in body)
-        ck("Draft: pool hero", len(page.query_selector_all(".grid button")) > 50)
-        ck(
-            "Draft: bar Lock Hero",
-            bool(page.query_selector("button:has-text('Lock Hero')")),
-        )
-        ck(
-            "Draft: dua lajur pasukan",
-            len(page.query_selector_all("section[aria-label*='Pasukan']")) == 2,
-        )
-
-        # 1c. Build calculator
-        body = load("/builder", wait=".pagehead__title")
-        ck("Builder: halaman dipapar", "Build" in body)
-        ck(
-            "Builder: enam slot item",
-            len(page.query_selector_all("li.slot")) == 6,
-            str(len(page.query_selector_all("li.slot"))),
-        )
-        ck(
-            "Builder: slot spell + emblem",
-            len(page.query_selector_all(".slot__idx")) >= 8,
-            str(len(page.query_selector_all(".slot__idx"))),
-        )
-        ck(
-            "Builder: katalog item boleh cari",
-            bool(page.query_selector("input[type='search'], input[placeholder*='ari']")),
         )
 
         # 1d. Compare
@@ -338,8 +307,6 @@ def main() -> int:
         if "pages.dev" in BASE:
             for label, path in (
                 ("hero", "/heroes/lancelot/og"),
-                ("draft", "/draft/og"),
-                ("builder", "/builder/og?hero=alucard&items=war-axe~boots"),
                 ("compare", "/compare/og?a=fanny&b=ling"),
                 ("laman", "/og/site"),
             ):
@@ -368,8 +335,6 @@ def main() -> int:
             # JavaScript, jadi tag mesti ada dalam HTML yang dihantar.
             for label, path in (
                 ("hero", "/heroes/lancelot"),
-                ("draft", "/draft"),
-                ("builder", "/builder"),
                 ("compare", "/compare?a=fanny&b=ling"),
                 ("laman", "/"),
             ):

@@ -156,6 +156,26 @@ export function MetaPage() {
         />
       </div>
 
+      {/* 2b. Navigasi pantas almanak */}
+      <nav className="meta-hub" aria-label="Penerokaan almanak">
+        <Link to="/movers" className="meta-hub__item">
+          <span className="meta-hub__k">Snapshot</span>
+          <span className="meta-hub__v">Meta Movers</span>
+        </Link>
+        <Link to="/patches" className="meta-hub__item meta-hub__item--gold">
+          <span className="meta-hub__k">Arkib</span>
+          <span className="meta-hub__v">Patch {latestPatch?.version ?? 'Index'}</span>
+        </Link>
+        <Link to="/items" className="meta-hub__item meta-hub__item--gold">
+          <span className="meta-hub__k">Pangkalan data</span>
+          <span className="meta-hub__v">Katalog Item</span>
+        </Link>
+        <Link to="/compare" className="meta-hub__item">
+          <span className="meta-hub__k">Analisis</span>
+          <span className="meta-hub__v">Bandingkan Hero</span>
+        </Link>
+      </nav>
+
       {/* 3. RoleWrBars */}
       <Panel title="Purata win rate ikut role" hint="seluruh rank · asas 50%">
         {roleRows.length === 0 ? (

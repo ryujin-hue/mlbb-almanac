@@ -104,9 +104,22 @@ export function HeroesPage({ archive }: Props) {
     );
   };
 
+  const latestPatch = archive?.core.patches[archive.core.patches.length - 1] ?? null;
+
+  const summary = useMemo(() => {
+    let rated = 0;
+    let sPlus = 0;
+    for (const hero of heroes) {
+      if (hero.win_rate != null) rated++;
+      if ((hero.tier ?? '').toUpperCase().startsWith('S+')) sPlus++;
+    }
+    return { total: heroes.length, rated, sPlus };
+  }, [heroes]);
+
   if (status === 'loading' && heroes.length === 0) {
     return (
       <div className="page page--heroes">
+        <div className="skel skel--masthead" aria-hidden="true" />
         <div className="toolbar" aria-hidden="true">
           <div className="skel skel--strip" />
         </div>
@@ -124,6 +137,40 @@ export function HeroesPage({ archive }: Props) {
 
   return (
     <div className="page page--heroes">
+      <section className="masthead" aria-label="Ringkasan almanak">
+        <div className="masthead__lead">
+          <div className="masthead__eyebrow">
+            <span className="masthead__dot" aria-hidden="true" />
+            <span>
+              {latestPatch?.version ? `Patch ${latestPatch.version}` : 'Ensiklopedia Meta'}
+            </span>
+            <span className="masthead__sep" aria-hidden="true">/</span>
+            <span>{summary.total} hero</span>
+            {summary.sPlus > 0 ? (
+              <>
+                <span className="masthead__sep" aria-hidden="true">/</span>
+                <span className="masthead__gold">{summary.sPlus} tier S+</span>
+              </>
+            ) : null}
+          </div>
+          <h1 className="masthead__title">Indeks Hero &amp; Meta</h1>
+          <p className="masthead__sub">
+            Kadar kemenangan, pick, ban, dan sejarah imbangan dalam satu jadual rujukan.
+          </p>
+        </div>
+        <nav className="masthead__actions" aria-label="Akses pantas almanak">
+          <Link to="/meta" className="btn btn--sm masthead__cta">
+            Meta Snapshot
+          </Link>
+          <Link to="/patches" className="btn btn--sm masthead__cta masthead__cta--gold">
+            Arkib Patch
+          </Link>
+          <Link to="/compare" className="btn btn--sm btn--ghost masthead__cta">
+            Bandingkan
+          </Link>
+        </nav>
+      </section>
+
       <div className="toolbar">
         <div className="toolbar__row">
           <div className="toolbar__search">

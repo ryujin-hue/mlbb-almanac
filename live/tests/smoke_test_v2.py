@@ -128,8 +128,8 @@ def main() -> int:
                 ".topnav__link", "els => els.map(e => e.textContent.trim())"
             )
             ck(
-                "navigasi atas: 10 item",
-                len(nav_links) == 10,
+                "navigasi atas: 8 item",
+                len(nav_links) == 8,
                 str(nav_links),
             )
             ck(
@@ -141,8 +141,6 @@ def main() -> int:
                     "Patches",
                     "Patch Notes",
                     "Items",
-                    "Draft",
-                    "Builder",
                     "Compare",
                     "Data",
                 ],
@@ -165,47 +163,6 @@ def main() -> int:
             ck("footer: sumber data", "mlbbdex" in foot, foot[:60])
             ck("footer: lesen CC BY-SA", "cc by-sa" in foot)
             ck("footer: bukan berafiliasi dengan Moonton", "moonton" in foot and "berafiliasi" in foot)
-
-            # ------------------------------------------- 1b. Draft simulator
-            body = goto("/draft", wait=".pagehead__title")
-            ck("Draft: halaman dipapar", "Draft" in body)
-            ck("Draft: pool hero", len(page.query_selector_all(".grid button")) > 50)
-            ck(
-                "Draft: butang Lock Hero",
-                bool(page.query_selector("button:has-text('Lock Hero')")),
-            )
-            ck(
-                "Draft: dua lajur pasukan",
-                len(page.query_selector_all("section[aria-label*='Pasukan']")) == 2,
-            )
-            ck(
-                "Draft: keadaan dalam URL",
-                "bp=" in page.url or page.url.endswith("/draft"),
-                page.url,
-            )
-
-            # ------------------------------------------- 1c. Build calculator
-            body = goto("/builder", wait=".pagehead__title")
-            ck("Builder: halaman dipapar", "Build" in body)
-            ck(
-                "Builder: enam slot item",
-                len(page.query_selector_all("li.slot")) == 6,
-                str(len(page.query_selector_all("li.slot"))),
-            )
-            ck(
-                "Builder: slot spell + emblem",
-                len(page.query_selector_all(".slot__idx")) >= 8,
-                str(len(page.query_selector_all(".slot__idx"))),
-            )
-            ck(
-                "Builder: katalog item boleh cari",
-                bool(page.query_selector("input[type='search'], input[placeholder*='ari']")),
-            )
-            ck(
-                "Builder: jumlah kos emas dipapar",
-                "gold" in body.lower(),
-                "",
-            )
 
             # ------------------------------------------ 1d. Hero vs hero compare
             body = goto("/compare?a=fanny&b=ling", wait=".pagehead__title")
@@ -457,20 +414,20 @@ def main() -> int:
             ck("Mobile: bar bawah kelihatan", mp.is_visible(".dock"))
             ck("Mobile: bar atas desktop tersembunyi", not mp.is_visible(".topnav"))
             ck(
-                "Mobile: dock 5 item (Heroes, Meta, Draft, Builder, More)",
+                "Mobile: dock 5 item (Heroes, Meta, Patches, Items, More)",
                 len(mp.query_selector_all(".dock__item")) == 5,
                 str(len(mp.query_selector_all(".dock__item"))),
             )
-            mp.click(".dock__item:has-text('Builder')")
+            mp.click(".dock__item:has-text('Patches')")
             mp.wait_for_timeout(1400)
-            ck("Mobile: dock -> /builder", mp.url.endswith("/builder"), mp.url)
+            ck("Mobile: dock -> /patches", mp.url.endswith("/patches"), mp.url)
             mp.goto(BASE + "/", wait_until="domcontentloaded", timeout=60000)
             mp.wait_for_timeout(2000)
             mp.click(".dock__item:has-text('More')")
             mp.wait_for_timeout(900)
             ck(
-                "Mobile: drawer More ada Items + Compare + Data",
-                mp.is_visible(".drawer__item:has-text('Items')")
+                "Mobile: drawer More ada Movers + Compare + Data",
+                mp.is_visible(".drawer__item:has-text('Movers')")
                 and mp.is_visible(".drawer__item:has-text('Compare')")
                 and mp.is_visible(".drawer__item:has-text('Data')"),
             )

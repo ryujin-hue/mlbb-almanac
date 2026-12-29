@@ -1,11 +1,10 @@
 /**
  * Shell aplikasi: navigasi atas (desktop) dan bawah (mobile).
  *
- * Susunan: Heroes dulu, Meta kemudian - senarai hero ialah kerja harian,
- * ringkasan meta adalah rujukan.
- *
- * Desktop  : MLBB-A | Heroes Meta Movers | Patches Patch Notes Items | Draft Builder Compare | Data
- * Mobile   : dock 5 slot: Heroes | Meta | Draft | Builder | More
+ * Hierarki informasi berpusat pada ensiklopedia MLBB Almanac:
+ *   Desktop : MLBB-A | Heroes Meta Movers | Patches Patch Notes Items | Compare Data
+ *   Mobile  : dock 5 slot: Heroes | Meta | Patches | Items | More
+ *             (drawer More: Movers, Patch Notes, Compare, Data — grid 2×2 seimbang)
  */
 import { useEffect, useState } from 'react';
 
@@ -19,15 +18,17 @@ export const NAV_ITEMS = [
   { path: '/patches', label: 'Patches' },
   { path: '/patch-notes', label: 'Patch Notes' },
   { path: '/items', label: 'Items' },
-  { path: '/draft', label: 'Draft' },
-  { path: '/builder', label: 'Builder' },
   { path: '/compare', label: 'Compare' },
   { path: '/data', label: 'Data' },
 ] as const;
 
 type NavPath = (typeof NAV_ITEMS)[number]['path'];
 
-const NAV_GROUPS: readonly { id: string; gold?: boolean; items: readonly { path: NavPath; label: string }[] }[] = [
+const NAV_GROUPS: readonly {
+  id: string;
+  gold?: boolean;
+  items: readonly { path: NavPath; label: string }[];
+}[] = [
   {
     id: 'live',
     items: [
@@ -46,42 +47,34 @@ const NAV_GROUPS: readonly { id: string; gold?: boolean; items: readonly { path:
     ],
   },
   {
-    id: 'tools',
+    id: 'reference',
     items: [
-      { path: '/draft', label: 'Draft' },
-      { path: '/builder', label: 'Builder' },
       { path: '/compare', label: 'Compare' },
+      { path: '/data', label: 'Data' },
     ],
-  },
-  {
-    id: 'data',
-    gold: true,
-    items: [{ path: '/data', label: 'Data' }],
   },
 ];
 
-/** Dock mobile: 5 slot - empat laluan utama + "More". */
+/** Dock mobile: 5 slot seimbang — empat laluan teras + "More". */
 const DOCK_ITEMS = [
   { path: '/heroes', label: 'Heroes', icon: 'heroes' },
   { path: '/meta', label: 'Meta', icon: 'meta' },
-  { path: '/draft', label: 'Draft', icon: 'draft' },
-  { path: '/builder', label: 'Builder', icon: 'builder' },
+  { path: '/patches', label: 'Patches', icon: 'patches', gold: true },
+  { path: '/items', label: 'Items', icon: 'items', gold: true },
 ] as const;
 
-/** Item yang muncul dalam drawer "More". */
+/** Item sekunder dalam drawer "More" (grid 2×2 seimbang). */
 const MORE_ITEMS = NAV_ITEMS.filter(
   (item) =>
     item.path === '/movers' ||
-    item.path === '/patches' ||
     item.path === '/patch-notes' ||
-    item.path === '/items' ||
     item.path === '/compare' ||
     item.path === '/data'
 );
 
 export const FOCUS_SEARCH_EVENT = 'almanac:focus-search';
 
-/** Ikon navigasi - garis ringkas, seragam. */
+/** Ikon navigasi — garis geometrik seragam. */
 function NavIcon({ name, size = 20 }: { name: string; size?: number }) {
   const common = {
     viewBox: '0 0 24 24',
@@ -108,21 +101,20 @@ function NavIcon({ name, size = 20 }: { name: string; size?: number }) {
           <path d="M4 19V9M10 19V5M16 19v-7M21 19H3" />
         </svg>
       );
-    case 'draft':
+    case 'patches':
+    case '/patches':
       return (
         <svg {...common}>
-          <rect x="3" y="4" width="7" height="7" rx="1.2" />
-          <rect x="14" y="13" width="7" height="7" rx="1.2" />
-          <path d="M14 7.5h7M10 16.5H3" />
+          <rect x="4" y="4" width="16" height="16" rx="1.5" />
+          <path d="M8 9h8M8 13h8M8 17h5" />
         </svg>
       );
-    case 'builder':
+    case 'items':
+    case '/items':
       return (
         <svg {...common}>
-          <rect x="3.5" y="4.5" width="7" height="6.5" rx="1" />
-          <rect x="13.5" y="4.5" width="7" height="6.5" rx="1" />
-          <rect x="3.5" y="13.5" width="7" height="6" rx="1" />
-          <rect x="13.5" y="13.5" width="7" height="6" rx="1" />
+          <path d="M12 3 20 7.5 12 12 4 7.5 12 3z" />
+          <path d="m4 12 8 4.5 8-4.5M4 16.5 12 21l8-4.5" />
         </svg>
       );
     case '/movers':
@@ -132,25 +124,11 @@ function NavIcon({ name, size = 20 }: { name: string; size?: number }) {
           <path d="M15 8h5v5" />
         </svg>
       );
-    case '/patches':
-      return (
-        <svg {...common}>
-          <rect x="4" y="4" width="16" height="16" rx="1.5" />
-          <path d="M8 9h8M8 13h8M8 17h5" />
-        </svg>
-      );
     case '/patch-notes':
       return (
         <svg {...common}>
           <path d="M6 4h9l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" />
           <path d="M14 4v5h5M8 13h8M8 17h6" />
-        </svg>
-      );
-    case '/items':
-      return (
-        <svg {...common}>
-          <path d="M12 3 20 7.5 12 12 4 7.5 12 3z" />
-          <path d="m4 12 8 4.5 8-4.5M4 16.5 12 21l8-4.5" />
         </svg>
       );
     case '/compare':
@@ -273,7 +251,9 @@ export function BottomNav() {
           <Link
             key={item.path}
             to={item.path}
-            className={`dock__item${isActive(item.path) ? ' dock__item--on' : ''}`}
+            className={`dock__item${'gold' in item && item.gold ? ' dock__item--gold' : ''}${
+              isActive(item.path) ? ' dock__item--on' : ''
+            }`}
             aria-current={isActive(item.path) ? 'page' : undefined}
           >
             <span className="dock__icon">
@@ -284,7 +264,7 @@ export function BottomNav() {
         ))}
         <button
           type="button"
-          className={`dock__item dock__item--gold${moreActive ? ' dock__item--on' : ''}`}
+          className={`dock__item${moreActive ? ' dock__item--on' : ''}`}
           onClick={() => setMoreOpen(true)}
           aria-haspopup="dialog"
           aria-expanded={moreOpen}

@@ -3,7 +3,7 @@
  *
  * SPA Membina `index.html` yang sama untuk setiap laluan, jadi crawler
  * sosial akan melihat tajuk yang sama sahaja ("MLBB Almanac") untuk
- * /heroes/alucard, /draft dan /compare. Middleware ini Menyuntik tag
+ * /heroes/alucard dan /compare. Middleware ini menyuntik tag
  * mengikut laluan SEBELUM HTML dihantar, jadi setiap perkongsian mendapat
  * kad dan tajuk yang betul.
  *

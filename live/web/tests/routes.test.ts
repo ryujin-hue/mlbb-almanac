@@ -63,10 +63,6 @@ describe('_routes.json', () => {
     for (const rule of [
       '/',
       '/heroes/*',
-      '/draft',
-      '/draft/og',
-      '/builder',
-      '/builder/og',
       '/compare',
       '/compare/og',
       '/og/site',

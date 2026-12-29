@@ -43,12 +43,12 @@
       "url": "/meta"
     },
     {
-      "name": "Draft",
-      "url": "/draft"
+      "name": "Patches",
+      "url": "/patches"
     },
     {
-      "name": "Builder",
-      "url": "/builder"
+      "name": "Items",
+      "url": "/items"
     },
     {
       "name": "Compare",
