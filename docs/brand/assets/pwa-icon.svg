@@ -1,16 +1,46 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="MLBB Almanac">
   <title>MLBB Almanac</title>
-  <rect width="512" height="512" fill="#0B0F1A"/>
-  <rect x="42.67" y="64.0" width="128.0" height="53.33" fill="#2F3C57"/>
-  <rect x="192.0" y="64.0" width="128.0" height="53.33" fill="#2F3C57"/>
-  <rect x="341.33" y="64.0" width="128.0" height="53.33" fill="#2F3C57"/>
-  <rect x="42.67" y="170.67" width="128.0" height="53.33" fill="#2F3C57"/>
-  <rect x="192.0" y="170.67" width="128.0" height="53.33" fill="#2F3C57"/>
-  <rect x="341.33" y="170.67" width="128.0" height="53.33" fill="#2F3C57"/>
-  <rect x="42.67" y="277.33" width="128.0" height="53.33" fill="#2F3C57"/>
-  <rect x="192.0" y="277.33" width="128.0" height="53.33" fill="#2F3C57"/>
-  <rect x="341.33" y="277.33" width="128.0" height="53.33" fill="#2F3C57"/>
-  <rect x="42.67" y="384.0" width="128.0" height="53.33" fill="#2F3C57"/>
-  <rect x="192.0" y="384.0" width="128.0" height="53.33" fill="#2F3C57"/>
-  <rect x="341.33" y="384.0" width="128.0" height="53.33" fill="#00E5FF"/>
+  <defs>
+    <radialGradient id="pwaGlow" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#E5B94B" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#080A0F" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="goldRim" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCE59C"/>
+      <stop offset="45%" stop-color="#E5B94B"/>
+      <stop offset="100%" stop-color="#7C5614"/>
+    </linearGradient>
+    <linearGradient id="goldBright" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF2C2"/>
+      <stop offset="55%" stop-color="#FCE59C"/>
+      <stop offset="100%" stop-color="#E5B94B"/>
+    </linearGradient>
+    <linearGradient id="goldLeft" x1="20%" y1="0%" x2="80%" y2="100%">
+      <stop offset="0%" stop-color="#FCE59C"/>
+      <stop offset="60%" stop-color="#E5B94B"/>
+      <stop offset="100%" stop-color="#C8962E"/>
+    </linearGradient>
+    <linearGradient id="goldRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E5B94B"/>
+      <stop offset="55%" stop-color="#B68324"/>
+      <stop offset="100%" stop-color="#7C5614"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="#080A0F"/>
+  <rect width="512" height="512" fill="url(#pwaGlow)"/>
+  <rect x="28" y="28" width="456" height="456" rx="84" fill="none" stroke="#E5B94B" stroke-opacity="0.16" stroke-width="2"/>
+  <g transform="translate(96.00,76.00) scale(3.2000)">
+    <polygon points="50.00,2.00 93.00,20.00 93.00,62.00 77.00,88.00 50.00,108.00 23.00,88.00 7.00,62.00 7.00,20.00" fill="url(#goldRim)"/>
+    <polygon points="50.00,8.80 86.50,24.10 86.50,60.20 72.10,83.60 50.00,100.00 27.90,83.60 13.50,60.20 13.50,24.10" fill="#111620"/>
+    <polygon points="50.00,8.80 86.50,24.10 86.50,60.20 72.10,83.60 50.00,100.00 27.90,83.60 13.50,60.20 13.50,24.10" fill="none" stroke="#E5B94B" stroke-opacity="0.22" stroke-width="0.9"/>
+    <polygon points="50.00,12.80 53.20,16.50 50.00,20.20 46.80,16.50" fill="url(#goldBright)"/>
+    <polygon points="49.20,20.50 43.50,20.50 27.50,76.50 37.80,76.50 49.20,34.50" fill="url(#goldLeft)"/>
+    <polygon points="49.20,20.50 46.80,28.50 34.40,76.50 37.80,76.50 49.20,34.50" fill="#E5B94B" opacity="0.55"/>
+    <polygon points="50.80,20.50 56.50,20.50 72.50,76.50 62.20,76.50 50.80,34.50" fill="url(#goldRight)"/>
+    <polygon points="50.80,20.50 53.20,28.50 65.60,76.50 62.20,76.50 50.80,34.50" fill="#7C5614" opacity="0.6"/>
+    <polygon points="39.40,58.50 46.20,58.50 44.80,63.80 37.90,63.80" fill="#FCE59C"/>
+    <polygon points="53.80,58.50 60.60,58.50 62.10,63.80 55.20,63.80" fill="#E5B94B"/>
+    <polygon points="50.00,49.50 55.40,57.50 50.00,65.50 44.60,57.50" fill="#111620"/>
+    <polygon points="50.00,52.20 53.40,57.50 50.00,62.80 46.60,57.50" fill="url(#goldBright)"/>
+  </g>
 </svg>

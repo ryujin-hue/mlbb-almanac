@@ -7,7 +7,7 @@
  *   - /api/heroes + /api/deltas: stale-while-revalidate, dan hasilnya
  *     dicache supaya aplikasi tetap punya data saat offline.
  */
-const VERSION = 'mlbb-almanac-v5';
+const VERSION = 'mlbb-almanac-v6';
 const SHELL_CACHE = `${VERSION}-shell`;
 const DATA_CACHE = `${VERSION}-data`;
 
@@ -15,6 +15,7 @@ const SHELL_ASSETS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
+  '/favicon.svg',
   '/icon-192.png',
   '/brand/mlbb-a-transparent.svg',
   // Aset arkib (sejarah patch) - dicache supaya tab Patch boleh dibuka

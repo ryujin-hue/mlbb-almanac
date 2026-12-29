@@ -1,15 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="MLBB Almanac">
   <title>MLBB Almanac</title>
-  <rect x="2.0" y="3.0" width="6.0" height="2.5" fill="#0B0F1A"/>
-  <rect x="9.0" y="3.0" width="6.0" height="2.5" fill="#0B0F1A"/>
-  <rect x="16.0" y="3.0" width="6.0" height="2.5" fill="#0B0F1A"/>
-  <rect x="2.0" y="8.0" width="6.0" height="2.5" fill="#0B0F1A"/>
-  <rect x="9.0" y="8.0" width="6.0" height="2.5" fill="#0B0F1A"/>
-  <rect x="16.0" y="8.0" width="6.0" height="2.5" fill="#0B0F1A"/>
-  <rect x="2.0" y="13.0" width="6.0" height="2.5" fill="#0B0F1A"/>
-  <rect x="9.0" y="13.0" width="6.0" height="2.5" fill="#0B0F1A"/>
-  <rect x="16.0" y="13.0" width="6.0" height="2.5" fill="#0B0F1A"/>
-  <rect x="2.0" y="18.0" width="6.0" height="2.5" fill="#0B0F1A"/>
-  <rect x="9.0" y="18.0" width="6.0" height="2.5" fill="#0B0F1A"/>
-  <rect x="16.0" y="18.0" width="6.0" height="2.5" fill="#0B0F1A"/>
+  <g transform="translate(2.00,0.75) scale(0.2000)">
+    <polygon points="50.00,4.00 91.00,21.00 91.00,62.00 76.00,87.00 50.00,108.00 24.00,87.00 9.00,62.00 9.00,21.00" fill="none" stroke="#080A0F" stroke-width="7" stroke-linejoin="miter"/>
+    <polygon points="49.00,22.00 41.00,22.00 24.00,79.00 36.50,79.00 49.00,34.00" fill="#080A0F"/>
+    <polygon points="51.00,22.00 59.00,22.00 76.00,79.00 63.50,79.00 51.00,34.00" fill="#080A0F"/>
+    <polygon points="37.00,57.00 63.00,57.00 65.00,65.50 35.00,65.50" fill="#080A0F"/>
+    <polygon points="50.00,45.00 56.50,53.50 50.00,62.00 43.50,53.50" fill="#080A0F"/>
+  </g>
 </svg>

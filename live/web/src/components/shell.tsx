@@ -171,7 +171,7 @@ function NavIcon({ name, size = 20 }: { name: string; size?: number }) {
 }
 
 /**
- * Jenama: wordmark origami "MLBB-A" (emas & perak, lipatan kertas).
+ * Jenama: emblem perisai-codex "A" + wordmark "MLBB ALMANAC" (emas & obsidian).
  * Varian lutsinar supaya duduk terus pada latar gelap tanpa kotak.
  */
 function Brand() {
@@ -181,8 +181,8 @@ function Brand() {
         className="brand__logo"
         src="/brand/mlbb-a-transparent.svg"
         alt="MLBB Almanac"
-        width="125"
-        height="38"
+        width="104"
+        height="34"
       />
     </Link>
   );
