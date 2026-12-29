@@ -199,6 +199,7 @@
 html {
   scrollbar-gutter: stable;
   -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--topbar-h) + var(--safe-t) + 16px);
 }
 
 html,
@@ -288,10 +289,20 @@ h3 {
   transition-duration: var(--t-press);
 }
 
+.kpirow > *,
+.herogrid > *,
+.itemgrid > *,
+.metacols > *,
+.movers > *,
+.bentogrid > * {
+  min-width: 0;
+}
+
 .hcard:active,
 .pin:active,
-.icard__head:active {
-  transform: scale(0.992);
+.icard__head:active,
+.draft-pool-tile:active:not(:disabled) {
+  transform: scale(0.985);
   transition-duration: var(--t-press);
 }
 
@@ -2869,18 +2880,36 @@ a:focus-visible {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px 10px;
+  gap: 8px 10px;
+  min-height: 54px;
   padding: 8px 0;
   border-bottom: 1px solid var(--border);
 }
 .tourrow:last-child {
   border-bottom: 0;
 }
+.tourrow__logo {
+  width: 34px;
+  height: 34px;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  background: var(--bg-elevated);
+  object-fit: contain;
+  flex: none;
+}
 .tourrow__main {
   flex: 1 1 200px;
   min-width: 0;
   display: grid;
   gap: 2px;
+}
+.tourrow__titleline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
 }
 .tourrow__name {
   font-size: 0.8rem;
@@ -2893,14 +2922,51 @@ a:focus-visible {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
-.tourrow__prize {
+.tourrow__aside {
   margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex: none;
+}
+.tourrow__prize {
   font-family: var(--mono);
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--archive);
   font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
+}
+.tourrow__winner {
+  font-family: var(--mono);
+  font-size: 0.62rem;
+  color: var(--silver);
+  white-space: nowrap;
+}
+.tourrow__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  border-radius: var(--r-xs);
+  border: 1px solid var(--border-strong);
+  background: var(--surface2);
+  font-family: var(--mono);
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--silver);
+}
+.tourrow__badge--live {
+  border-color: color-mix(in srgb, var(--live) 48%, transparent);
+  background: color-mix(in srgb, var(--live) 12%, transparent);
+  color: var(--live);
+}
+.tourrow__badge--upcoming {
+  border-color: color-mix(in srgb, var(--archive) 42%, transparent);
+  background: color-mix(in srgb, var(--archive) 10%, transparent);
+  color: var(--archive);
 }
 
 /* --------------------------------------------- bento (flat, hairline) */
@@ -3054,8 +3120,49 @@ a:focus-visible {
 .skel--panel {
   height: 180px;
 }
+.skel--notecard {
+  height: 134px;
+}
+.skel--tourrow {
+  height: 46px;
+}
+.skel--chart {
+  height: 360px;
+}
+.skel--builder {
+  height: 380px;
+}
 .skel--line {
   height: 12px;
+}
+
+.cmp-headcard {
+  min-height: 98px;
+}
+
+.draft-pool-tile {
+  display: flex;
+  min-height: 58px;
+  cursor: pointer;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  padding: 6px 4px;
+  font-size: 10px;
+  min-width: 0;
+  transition: border-color var(--t-fast) var(--ease-out), background var(--t-fast) var(--ease-out),
+    transform var(--t-press) var(--ease-press);
+}
+.draft-pool-tile--selected {
+  border-color: var(--live);
+  background: color-mix(in srgb, var(--live) 11%, var(--bg-elevated));
+}
+.draft-pool-tile:disabled {
+  cursor: not-allowed;
+  opacity: 0.32;
 }
 
 /* ---------------------------------------------------------- share & modal */
@@ -3389,6 +3496,7 @@ a:focus-visible {
   text-align: right;
   overflow: hidden;
   text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   white-space: nowrap;
 }
 .cmp-matrix__side-b {
@@ -3396,6 +3504,7 @@ a:focus-visible {
   text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   white-space: nowrap;
 }
 .cmp-matrix__mid-head {
@@ -3685,6 +3794,14 @@ a:focus-visible {
   }
   .slot:hover {
     border-color: var(--border-strong);
+  }
+  .draft-pool-tile:hover:not(:disabled):not(.draft-pool-tile--selected) {
+    border-color: var(--border-strong);
+    background: var(--surface2);
+  }
+  .tourrow__name:hover {
+    color: var(--live);
+    text-decoration: none;
   }
 }
 

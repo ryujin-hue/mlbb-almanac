@@ -16,7 +16,6 @@ import {
   PatchTag,
   Portrait,
   SafeImg,
-  StateBlock,
   TierBadge,
   UnverifiedTag,
   normalizePatchType,
@@ -414,7 +413,12 @@ export function HeroDetailPage({
       ) : tab === 'balance' ? (
         <div className="detailbody">
           {archiveStatus === 'loading' ? (
-            <StateBlock label="Memuat sejarah imbangan…" rows={2} />
+            <section className="panel" aria-hidden="true">
+              <div className="skel skel--panel" />
+              <p className="sr-only" role="status">
+                Memuat sejarah imbangan…
+              </p>
+            </section>
           ) : archiveStatus === 'error' ? (
             <ErrorState
               title="Data unavailable"
@@ -484,7 +488,11 @@ export function HeroDetailPage({
         <div className="detailbody">
           <ErrorBoundary feature="Carta patch vs meta">
             {trendStatus === 'loading' ? (
-              <StateBlock label="Memuat siri live…" rows={3} />
+              <div className="skel skel--chart" aria-hidden="true">
+                <span className="sr-only" role="status">
+                  Memuat siri live…
+                </span>
+              </div>
             ) : trendStatus === 'error' ? (
               <ErrorState
                 title="Data unavailable"
@@ -492,7 +500,15 @@ export function HeroDetailPage({
                 onRetry={() => navigate(`/heroes/${heroId}`)}
               />
             ) : (
-              <Suspense fallback={<StateBlock label="Memuat carta…" rows={3} />}>
+              <Suspense
+                fallback={
+                  <div className="skel skel--chart" aria-hidden="true">
+                    <span className="sr-only" role="status">
+                      Memuat carta…
+                    </span>
+                  </div>
+                }
+              >
                 <HeroMetaCorrelationChart
                   liveTrendData={trendPoints}
                   patchHistory={chartPatches}

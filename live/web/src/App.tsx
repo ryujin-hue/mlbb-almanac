@@ -121,13 +121,41 @@ function Routes({ path }: { path: string }) {
       return <DraftPage />;
     case 'builder':
       return (
-        <Suspense fallback={<div className="state">Memuat Build Calculator…</div>}>
+        <Suspense
+          fallback={
+            <div className="page" aria-hidden="true">
+              <div className="skel skel--strip" />
+              <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
+                <div className="skel skel--builder" />
+                <div className="skel skel--builder" />
+                <div className="skel skel--builder" />
+              </div>
+              <p className="sr-only" role="status">
+                Memuat Build Calculator…
+              </p>
+            </div>
+          }
+        >
           <BuilderPage />
         </Suspense>
       );
     case 'compare':
       return (
-        <Suspense fallback={<div className="state">Memuat Compare…</div>}>
+        <Suspense
+          fallback={
+            <div className="page" aria-hidden="true">
+              <div className="skel skel--strip" />
+              <div className="bentogrid">
+                <div className="bento--wide skel skel--stat" />
+                <div className="bento--wide skel skel--stat" />
+              </div>
+              <div className="skel skel--panel" />
+              <p className="sr-only" role="status">
+                Memuat Compare…
+              </p>
+            </div>
+          }
+        >
           <ComparePage />
         </Suspense>
       );

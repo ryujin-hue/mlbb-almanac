@@ -71,8 +71,13 @@ export function PatchDetailPage({
 
   if (archiveStatus === 'loading') {
     return (
-      <div className="page">
-        <div className="state">Memuat arkib patch…</div>
+      <div className="page page--patchdetail">
+        <div className="skel skel--strip" aria-hidden="true" />
+        <div className="skel skel--card" style={{ height: 74 }} aria-hidden="true" />
+        <div className="skel skel--panel" aria-hidden="true" />
+        <p className="sr-only" role="status">
+          Memuat arkib patch…
+        </p>
       </div>
     );
   }

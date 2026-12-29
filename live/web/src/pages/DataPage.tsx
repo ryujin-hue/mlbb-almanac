@@ -171,7 +171,14 @@ export function DataPage() {
       {/* 4. Statistik arkib */}
       <Panel title="Statistik arkib" hint={archive?.core.manifest.source ?? undefined}>
         {archiveStatus === 'loading' ? (
-          <div className="state">Memuat arkib…</div>
+          <div className="kpirow" aria-hidden="true">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div className="skel skel--stat" key={index} />
+            ))}
+            <p className="sr-only" role="status">
+              Memuat arkib…
+            </p>
+          </div>
         ) : archiveCounts ? (
           <div className="kpirow">
             <Stat label="Versi patch" value={archiveCounts.patches} accent="archive" bordered />

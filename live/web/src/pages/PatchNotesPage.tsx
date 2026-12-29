@@ -6,7 +6,7 @@ import { useMemo, useState } from 'react';
 import { useAlmanac, type PatchNoteArticle } from '../data/AlmanacContext';
 import { formatDateTime } from '../lib/format';
 import { Link } from '../router';
-import { EmptyState, ErrorState, Icon, Panel, SafeImg, StateBlock } from '../components/ui';
+import { EmptyState, ErrorState, Icon, Panel, SafeImg } from '../components/ui';
 
 const SOURCE_URL = 'https://mlbbhub.com/news/';
 
@@ -89,7 +89,14 @@ export function PatchNotesPage() {
       </header>
 
       {patchNotesStatus === 'loading' ? (
-        <StateBlock label="Memuat patch notes…" />
+        <div className="notelist" aria-hidden="true">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div className="skel skel--notecard" key={index} />
+          ))}
+          <p className="sr-only" role="status">
+            Memuat patch notes…
+          </p>
+        </div>
       ) : patchNotesStatus === 'error' || !patchNotes?.available ? (
         <ErrorState
           title="Patch Notes tidak tersedia"

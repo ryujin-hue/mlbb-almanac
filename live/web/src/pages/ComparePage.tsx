@@ -175,7 +175,12 @@ function HeroPicker({
           );
         })}
         {matches.length === 0 ? (
-          <span className="statcell__hint">Tiada hero sepadan dengan carian.</span>
+          <div className="flex items-center gap-2">
+            <span className="statcell__hint">Tiada hero sepadan dengan carian.</span>
+            <button type="button" className="btn btn--sm btn--ghost" onClick={() => setQuery('')}>
+              Reset
+            </button>
+          </div>
         ) : null}
       </div>
     </section>
@@ -196,7 +201,7 @@ function HeroHeadCard({
   if (!hero) {
     return (
       <section
-        className="bento bento--wide bento--pad"
+        className="bento bento--wide bento--pad cmp-headcard"
         style={{ borderLeftWidth: 3, borderLeftColor: accent }}
         aria-label={`Hero ${side}`}
       >
@@ -217,7 +222,7 @@ function HeroHeadCard({
 
   return (
     <section
-      className="bento bento--wide bento--pad"
+      className="bento bento--wide bento--pad cmp-headcard"
       style={{ borderLeftWidth: 3, borderLeftColor: accent }}
       aria-label={`Hero ${side}`}
     >
@@ -229,15 +234,19 @@ function HeroHeadCard({
           roles={hero.roles}
           size={46}
         />
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <span className="statcell__label block" style={{ color: accent }}>
             {side}
           </span>
-          <Link to={`/heroes/${encodeURIComponent(hero.id)}`} className="cmp__value block truncate text-base">
+          <Link
+            to={`/heroes/${encodeURIComponent(hero.id)}`}
+            className="cmp__value block truncate text-base"
+            title={hero.name}
+          >
             {hero.name}
           </Link>
         </div>
-        <span className="ml-auto">
+        <span className="ml-auto shrink-0">
           <TierBadge tier={hero.tier} />
         </span>
       </div>
@@ -275,7 +284,10 @@ function CounterPanel({
       </div>
 
       {status === 'loading' ? (
-        <div className="skel skel--line" />
+        <div className="flex flex-col gap-2" aria-hidden="true">
+          <div className="skel skel--strip" />
+          <div className="skel skel--line" style={{ width: '58%' }} />
+        </div>
       ) : status === 'error' ? (
         <ErrorState
           title="Data unavailable"
@@ -360,7 +372,10 @@ function LatestChangeCard({
       </span>
 
       {status === 'loading' ? (
-        <div className="skel skel--line mt-2" />
+        <div className="mt-2 flex flex-col gap-2" aria-hidden="true">
+          <div className="skel skel--line" style={{ width: '42%' }} />
+          <div className="skel skel--line" style={{ width: '90%' }} />
+        </div>
       ) : status === 'error' ? (
         <ErrorState
           title="Data unavailable"
@@ -841,7 +856,9 @@ export function CompareWorkspace() {
                             <span className="tbl__version">{change.version || 'Tanpa versi'}</span>
                             <span className="statcell__hint mono">{change.date}</span>
                           </div>
-                          <p className="mt-1 mb-1 text-xs text-body">{change.detail}</p>
+                          <p className="mt-1 mb-1 whitespace-pre-line break-words text-xs text-body">
+                            {change.detail}
+                          </p>
                           {change.old_value || change.new_value ? (
                             <ChangeValue
                               type={change.change_type}

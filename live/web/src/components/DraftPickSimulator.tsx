@@ -445,11 +445,7 @@ export function DraftPickSimulator() {
                   type="button"
                   disabled={!available}
                   onClick={() => select(hero)}
-                  className="flex min-h-14 cursor-pointer flex-col items-center gap-1 rounded-sm border p-1.5 text-[10px] transition-colors disabled:cursor-not-allowed disabled:opacity-30"
-                  style={{
-                    borderColor: isSelected ? '#00E5FF' : '#222C42',
-                    background: isSelected ? 'rgba(0,229,255,0.1)' : '#0E1422',
-                  }}
+                  className={`draft-pool-tile${isSelected ? ' draft-pool-tile--selected' : ''}`}
                   title={
                     available
                       ? `${hero.name} · ${hero.roles.join(', ')} · WR ${percent(hero.winRate)}`

@@ -14,7 +14,7 @@ import { formatPercent } from '../lib/format';
 import { Link } from '../router';
 
 export function MoversPage() {
-  const { deltas, heroes } = useAlmanac();
+  const { deltas, heroes, status } = useAlmanac();
   const meta = useMoverParams();
 
   const heroById = useMemo(() => new Map(heroes.map((hero) => [hero.id, hero])), [heroes]);
@@ -95,7 +95,15 @@ export function MoversPage() {
         </div>
       </div>
 
-      {!deltas ? (
+      {status === 'loading' && !deltas ? (
+        <div className="movers" aria-hidden="true">
+          <div className="skel skel--panel" />
+          <div className="skel skel--panel" />
+          <p className="sr-only" role="status">
+            Memuat data movers…
+          </p>
+        </div>
+      ) : !deltas ? (
         <EmptyState title="Data unavailable" detail="Snapshot perbandingan belum tersedia." />
       ) : deltas.available === false ? (
         <EmptyState
