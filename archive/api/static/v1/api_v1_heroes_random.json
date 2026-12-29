@@ -2,20 +2,20 @@
   "endpoint": "/api/v1/heroes/random",
   "data": [
     {
-      "hero": "Masha",
-      "role": "fighter/tank",
-      "lane": "Exp Lane",
+      "hero": "Aamon",
+      "role": "assassin",
+      "lane": "Jungle",
       "release_version": "UNVERIFIED",
-      "release_date": "2019-09-17",
+      "release_date": "2021-10-26",
       "price_bp": "32000",
       "price_diamond": "599",
-      "reworked_or_revamped": "2.2.16 revamp (official patch notes; 3-HP-bar rework)",
+      "reworked_or_revamped": "",
       "total_buffs": "0",
-      "total_nerfs": "0",
-      "total_adjusts": "0",
-      "sources": "https://www.mobilelegends.com/hero (official hero data, patch 2.2.16); https://mlbb.io/en/hero/masha (release date/price)",
-      "image_path": "images/heroes/masha.png",
-      "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_12c8811faed55965b22e2a7333971c1e.png"
+      "total_nerfs": "1",
+      "total_adjusts": "1",
+      "sources": "https://www.mobilelegends.com/hero (official hero data, patch 2.2.16); https://mlbb.io/en/hero/aamon (release date/price); https://mobile-legends.fandom.com/wiki/Aamon (Fandom)",
+      "image_path": "images/heroes/aamon.png",
+      "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_c9e4d330229c88b1e78ef88ce9db4223.png"
     }
   ],
   "count": 1,
