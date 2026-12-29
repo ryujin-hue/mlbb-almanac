@@ -430,9 +430,10 @@ def main() -> int:
         mp.click(".dock__item:has-text('More')")
         mp.wait_for_timeout(900)
         ck(
-            "mobile: drawer More ada Patch Notes + Items + Data",
-            mp.is_visible(".drawer__item:has-text('Patch Notes')")
-            and mp.is_visible(".drawer__item:has-text('Items')")
+            "mobile: drawer More ada Movers + Patch Notes + Compare + Data",
+            mp.is_visible(".drawer__item:has-text('Movers')")
+            and mp.is_visible(".drawer__item:has-text('Patch Notes')")
+            and mp.is_visible(".drawer__item:has-text('Compare')")
             and mp.is_visible(".drawer__item:has-text('Data')"),
         )
         mctx.close()
