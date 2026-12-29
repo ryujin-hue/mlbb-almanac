@@ -2,20 +2,20 @@
   "endpoint": "/api/v1/heroes/random",
   "data": [
     {
-      "hero": "Karrie",
-      "role": "Marksman",
-      "lane": "Gold Lane",
+      "hero": "Masha",
+      "role": "fighter/tank",
+      "lane": "Exp Lane",
       "release_version": "UNVERIFIED",
-      "release_date": "2017-07-05",
-      "price_bp": "24000",
-      "price_diamond": "499",
-      "reworked_or_revamped": "",
+      "release_date": "2019-09-17",
+      "price_bp": "32000",
+      "price_diamond": "599",
+      "reworked_or_revamped": "2.2.16 revamp (official patch notes; 3-HP-bar rework)",
       "total_buffs": "0",
       "total_nerfs": "0",
       "total_adjusts": "0",
-      "sources": "https://www.mobilelegends.com/hero (official hero data, patch 2.2.16); https://mlbb.io/en/hero/karrie (release date/price); https://liquipedia.net/mobilelegends/Karrie (Fandom)",
-      "image_path": "images/heroes/karrie.png",
-      "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_4a4cb5e4c5df81e1fea1b75ab3b774b7.png"
+      "sources": "https://www.mobilelegends.com/hero (official hero data, patch 2.2.16); https://mlbb.io/en/hero/masha (release date/price)",
+      "image_path": "images/heroes/masha.png",
+      "image_source": "https://akmweb.youngjoygame.com/web/svnres/img/test/homepage_2_2_16_1232_1/100_12c8811faed55965b22e2a7333971c1e.png"
     }
   ],
   "count": 1,
