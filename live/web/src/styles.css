@@ -2981,6 +2981,8 @@ a:focus-visible {
 .pillrow {
   display: flex;
   gap: 5px;
+  min-width: 0;
+  max-width: 100%;
   overflow-x: auto;
   padding: 1px 0 3px;
   scrollbar-width: none;

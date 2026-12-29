@@ -82,7 +82,7 @@ function TeamColumn({ team, state, heroes, analysis, activeStep }: TeamColumnPro
   return (
     <section
       aria-label={TEAM_LABEL[team]}
-      className="rounded-md border bg-surface p-3"
+      className="min-w-0 rounded-md border bg-surface p-3"
       style={{
         borderColor: active ? accent : '#222C42',
         borderTopWidth: 2,
@@ -388,7 +388,7 @@ export function DraftPickSimulator() {
       </div>
 
       {/* Papan draf 3 lajur desktop */}
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)_minmax(0,1fr)]">
         <TeamColumn
           team="blue"
           state={state}
@@ -400,7 +400,7 @@ export function DraftPickSimulator() {
         {/* Pool Hero */}
         <section
           aria-label="Pool hero"
-          className="order-3 rounded-md border border-line bg-surface p-3 lg:order-none"
+          className="order-3 min-w-0 rounded-md border border-line bg-surface p-3 lg:order-none"
         >
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="m-0 font-mono text-xs font-bold uppercase tracking-wider text-ink">

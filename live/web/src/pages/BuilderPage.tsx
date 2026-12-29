@@ -272,9 +272,9 @@ function BuilderWorkspace() {
   const extraStats = EXTRA_STAT_ORDER.filter((key) => summary.stats[key] !== 0);
 
   return (
-    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)]">
       {/* Kiri: Hero + 6 Slot Loadout + Spell + Emblem */}
-      <div className="order-1 flex flex-col gap-3">
+      <div className="order-1 flex min-w-0 flex-col gap-3">
         <section className="bento bento--pad" aria-label="Pilihan hero">
           <div className="panel__head">
             <h2 className="panel__title">Hero</h2>
